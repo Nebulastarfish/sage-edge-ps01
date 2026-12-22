@@ -1,0 +1,139 @@
+{
+  "run_id": "run_20261221T201159Z",
+  "timestamp": "2026-12-21T20:11:59.390947+00:00",
+  "comparison": [
+    {
+      "strategy": "Fixed (baseline_fp32)",
+      "model_id": "baseline_fp32",
+      "accuracy_pct": 96.67,
+      "avg_latency_ms": 0.282,
+      "p50_latency_ms": 0.2527,
+      "p95_latency_ms": 0.4961,
+      "throughput_per_sec": 1276595.7,
+      "file_size_kb": 67.739,
+      "ram_mb": 1.125,
+      "energy_mj": 2.8764,
+      "energy_source": "estimated",
+      "switches": 0,
+      "deadline_misses": 0,
+      "failed_switches": 0
+    },
+    {
+      "strategy": "SAGE Adaptive (7-scenario avg)",
+      "model_id": "adaptive",
+      "accuracy_pct": 96.67,
+      "avg_latency_ms": 0.282,
+      "p50_latency_ms": 0.2527,
+      "p95_latency_ms": 0.4961,
+      "throughput_per_sec": 1276595.7,
+      "file_size_kb": 67.739,
+      "ram_mb": null,
+      "energy_mj": 2.8764,
+      "energy_source": "estimated",
+      "switches": 0,
+      "deadline_misses": 0,
+      "failed_switches": 0
+    }
+  ],
+  "adaptation_log": [
+    {
+      "scenario_id": "low_cpu",
+      "label": "Scenario 1: Low CPU Utilization",
+      "provenance": "simulated",
+      "selected_model_id": "baseline_fp32",
+      "feasible": true,
+      "reason": "Initial selection: baseline_fp32 (score=-0.0500).",
+      "switch_time_ms": 45.996,
+      "switch_success": true
+    },
+    {
+      "scenario_id": "high_cpu",
+      "label": "Scenario 2: High CPU Utilization",
+      "provenance": "simulated",
+      "selected_model_id": "baseline_fp32",
+      "feasible": true,
+      "reason": "Retained optimal model baseline_fp32 (score=-0.2273).",
+      "switch_time_ms": 0.0,
+      "switch_success": true
+    },
+    {
+      "scenario_id": "memory_pressure",
+      "label": "Scenario 3: Memory Pressure",
+      "provenance": "simulated",
+      "selected_model_id": "baseline_fp32",
+      "feasible": true,
+      "reason": "Retained optimal model baseline_fp32 (score=-0.1957).",
+      "switch_time_ms": 0.0,
+      "switch_success": true
+    },
+    {
+      "scenario_id": "high_request_rate",
+      "label": "Scenario 4: High Inference Request Rate",
+      "provenance": "simulated",
+      "selected_model_id": "baseline_fp32",
+      "feasible": true,
+      "reason": "Retained optimal model baseline_fp32 (score=-0.2273).",
+      "switch_time_ms": 0.0,
+      "switch_success": true
+    },
+    {
+      "scenario_id": "tight_deadline",
+      "label": "Scenario 5: Tight Inference Deadline",
+      "provenance": "simulated",
+      "selected_model_id": "baseline_fp32",
+      "feasible": true,
+      "reason": "Retained optimal model baseline_fp32 (score=-0.0500).",
+      "switch_time_ms": 0.0,
+      "switch_success": true
+    },
+    {
+      "scenario_id": "restricted_energy",
+      "label": "Scenario 6: Restricted Energy Budget",
+      "provenance": "simulated",
+      "selected_model_id": "baseline_fp32",
+      "feasible": true,
+      "reason": "Retained optimal model baseline_fp32 (score=-0.1538).",
+      "switch_time_ms": 0.0,
+      "switch_success": true
+    },
+    {
+      "scenario_id": "changing_conditions",
+      "label": "Scenario 7: Recovery to Normal Conditions",
+      "provenance": "simulated",
+      "selected_model_id": "baseline_fp32",
+      "feasible": true,
+      "reason": "Retained optimal model baseline_fp32 (score=-0.0500).",
+      "switch_time_ms": 0.0,
+      "switch_success": true
+    }
+  ],
+  "per_model_raw": {
+    "baseline_fp32": {
+      "model_id": "baseline_fp32",
+      "model_path": "C:\\Users\\mniha\\OneDrive\\EXPERIMENTS\\SAGE\\sage_edge\\models\\baseline\\baseline_fp32.onnx",
+      "sha256": "9cd5b64eb9205fd7",
+      "timestamp": "2026-12-21T20:11:59.328945+00:00",
+      "file_size_kb": 67.739,
+      "load_time_ms": 2.876,
+      "warmup_runs": 8,
+      "measured_runs": 40,
+      "batch_size": 360,
+      "accuracy_pct": 96.67,
+      "precision_score": 96.71,
+      "recall_score": 96.63,
+      "f1_score": 96.62,
+      "avg_latency_ms": 0.282,
+      "p50_latency_ms": 0.2527,
+      "p95_latency_ms": 0.4961,
+      "throughput_per_sec": 1276595.7,
+      "avg_cpu_percent": 5.0,
+      "peak_cpu_percent": 100.0,
+      "ram_mb": 1.125,
+      "peak_ram_mb": 0.0081,
+      "energy_mj": 2.8764,
+      "energy_source": "estimated",
+      "deadline_misses": 0,
+      "inference_success_rate_pct": 100.0
+    }
+  }
+}

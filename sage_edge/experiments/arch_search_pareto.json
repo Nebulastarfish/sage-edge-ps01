@@ -1,0 +1,95 @@
+{
+  "seed": 42,
+  "candidates_evaluated": 5,
+  "pareto_frontier_ids": [
+    "arch_tiny_24",
+    "arch_wide_96_48",
+    "arch_deep_48_24_16"
+  ],
+  "results": [
+    {
+      "model_id": "arch_wide_96_48",
+      "hidden_layers": [
+        96,
+        48
+      ],
+      "params": 11386,
+      "macs": 11232,
+      "file_size_kb": 44.926,
+      "accuracy_pct": 97.41,
+      "avg_latency_ms": 0.1609,
+      "p95_latency_ms": 0.1907,
+      "energy_mj": 1.6412,
+      "energy_source": "estimated",
+      "model_path": "C:\\Users\\mniha\\OneDrive\\EXPERIMENTS\\SAGE\\sage_edge\\models\\candidates\\arch_search\\arch_wide_96_48.onnx",
+      "on_pareto_frontier": true
+    },
+    {
+      "model_id": "arch_deep_48_24_16",
+      "hidden_layers": [
+        48,
+        24,
+        16
+      ],
+      "params": 4866,
+      "macs": 4768,
+      "file_size_kb": 19.583,
+      "accuracy_pct": 97.04,
+      "avg_latency_ms": 0.1071,
+      "p95_latency_ms": 0.1338,
+      "energy_mj": 1.0924,
+      "energy_source": "estimated",
+      "model_path": "C:\\Users\\mniha\\OneDrive\\EXPERIMENTS\\SAGE\\sage_edge\\models\\candidates\\arch_search\\arch_deep_48_24_16.onnx",
+      "on_pareto_frontier": true
+    },
+    {
+      "model_id": "arch_tiny_24",
+      "hidden_layers": [
+        24
+      ],
+      "params": 1810,
+      "macs": 1776,
+      "file_size_kb": 7.379,
+      "accuracy_pct": 96.67,
+      "avg_latency_ms": 0.058,
+      "p95_latency_ms": 0.0854,
+      "energy_mj": 0.5916,
+      "energy_source": "estimated",
+      "model_path": "C:\\Users\\mniha\\OneDrive\\EXPERIMENTS\\SAGE\\sage_edge\\models\\candidates\\arch_search\\arch_tiny_24.onnx",
+      "on_pareto_frontier": true
+    },
+    {
+      "model_id": "arch_med_64_32",
+      "hidden_layers": [
+        64,
+        32
+      ],
+      "params": 6570,
+      "macs": 6464,
+      "file_size_kb": 26.11,
+      "accuracy_pct": 97.04,
+      "avg_latency_ms": 0.1126,
+      "p95_latency_ms": 0.1739,
+      "energy_mj": 1.1485,
+      "energy_source": "estimated",
+      "model_path": "C:\\Users\\mniha\\OneDrive\\EXPERIMENTS\\SAGE\\sage_edge\\models\\candidates\\arch_search\\arch_med_64_32.onnx",
+      "on_pareto_frontier": false
+    },
+    {
+      "model_id": "arch_small_40",
+      "hidden_layers": [
+        40
+      ],
+      "params": 3010,
+      "macs": 2960,
+      "file_size_kb": 12.069,
+      "accuracy_pct": 96.67,
+      "avg_latency_ms": 0.7386,
+      "p95_latency_ms": 2.0774,
+      "energy_mj": 7.5337,
+      "energy_source": "estimated",
+      "model_path": "C:\\Users\\mniha\\OneDrive\\EXPERIMENTS\\SAGE\\sage_edge\\models\\candidates\\arch_search\\arch_small_40.onnx",
+      "on_pareto_frontier": false
+    }
+  ]
+}

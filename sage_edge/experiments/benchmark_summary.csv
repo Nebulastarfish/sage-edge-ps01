@@ -1,0 +1,7 @@
+strategy,model_id,accuracy_pct,avg_latency_ms,p50_latency_ms,p95_latency_ms,throughput_per_sec,file_size_kb,ram_mb,energy_mj,energy_source,switches,deadline_misses,failed_switches
+Fixed (baseline_fp32),baseline_fp32,96.67,0.1468,0.1381,0.2101,2452316.1,67.739,1.094,1.4974,estimated,0,0,0
+Fixed (quant_int8_dynamic),quant_int8_dynamic,96.67,0.1368,0.1258,0.1875,2631578.9,19.727,0.965,1.3954,estimated,0,0,0
+Fixed (quant_int8_static),quant_int8_static,96.67,0.1621,0.1381,0.2392,2220851.3,20.741,0.617,1.6534,estimated,0,0,0
+Fixed (pruned_struct_35),pruned_struct_35,96.39,0.2029,0.1966,0.2869,1774273.0,36.983,0.664,2.0696,estimated,0,0,0
+Fixed (distilled_student_32),distilled_student_32,95.28,0.0997,0.1004,0.1344,3610832.5,9.732,0.422,1.0169,estimated,0,0,0
+SAGE Adaptive (7-scenario avg),adaptive,95.28,0.0997,0.1004,0.1344,3610832.5,9.732,,1.0169,estimated,0,0,0
