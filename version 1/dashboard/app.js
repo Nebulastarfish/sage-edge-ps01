@@ -922,6 +922,154 @@ function setupControls() {
   document.getElementById("comp-metric-select").addEventListener("change", drawCompressionImpactChart);
   document.getElementById("pareto-x-axis").addEventListener("change", drawParetoPlot);
   document.getElementById("manifest-search").addEventListener("input", () => renderManifest({ candidates: state.manifest }));
+
+  setupLiveEdgeLab();
+}
+
+const WL_DEFAULTS = { prime: 100000, pi_approx: 1000000, matrix: 256, game: 100 };
+
+async function refreshLiveEdgeLab() {
+  try {
+    const [snapRes, wlRes, evRes] = await Promise.all([
+      apiJson("/api/telemetry/snapshot"),
+      apiJson("/api/workloads/status"),
+      apiJson("/api/evidence/recent?limit=12"),
+    ]);
+    const monBtn = document.getElementById("btn-toggle-monitor");
+    if (monBtn) {
+      monBtn.textContent = snapRes.monitoring_active ? "Stop Monitoring" : "Start Monitoring";
+      monBtn.dataset.active = snapRes.monitoring_active ? "1" : "0";
+    }
+    const s = snapRes.snapshot || {};
+    const tempTxt = s.temperature_c !== null && s.temperature_c !== undefined ? `${s.temperature_c}°C` : "N/A (unavailable)";
+    const thrTxt = s.throttle_flag ? s.throttle_flag : "N/A (unavailable)";
+    const snapEl = document.getElementById("live-snap-summary");
+    if (snapEl) {
+      snapEl.textContent = `CPU: ${s.cpu_percent}% | RAM: ${s.memory_percent}% | Temp: ${tempTxt} | Throttle: ${thrTxt}`;
+    }
+    const wlEl = document.getElementById("wl-status-line");
+    if (wlEl) {
+      const rssMb = s.worker_rss_bytes ? `${(s.worker_rss_bytes / (1024 * 1024)).toFixed(2)} MB` : "N/A (unavailable)";
+      if (wlRes.running && wlRes.active) {
+        wlEl.textContent = `Status: RUNNING (${wlRes.active.workload}, ${wlRes.active.elapsed_seconds}s) | PID: ${wlRes.active.pid} | Worker RSS: ${rssMb}`;
+      } else if (wlRes.last_result) {
+        const lr = wlRes.last_result;
+        const link = lr.output_file ? ` | Saved: ${lr.run_id}` : "";
+        wlEl.textContent = `Status: ${lr.status.toUpperCase()} (${lr.workload}, ${lr.elapsed_seconds}s)${link}${lr.error_message ? " | " + lr.error_message : ""}`;
+      } else {
+        wlEl.textContent = `Status: idle | Worker PID: N/A | Worker RSS: ${rssMb}`;
+      }
+    }
+    const tbody = document.querySelector("#evidence-table tbody");
+    if (tbody) {
+      const rows = evRes.rows || [];
+      tbody.innerHTML = rows.length
+        ? rows.map((r) => `<tr>
+            <td class="mono">${r.run_id}</td>
+            <td class="mono">${r.workload}</td>
+            <td><span class="prov-badge ${r.profile_source === "live-derived" ? "prov-measured" : "prov-simulated"}">${r.profile_source}</span></td>
+            <td class="mono">${r.cpu_percent ?? "N/A"}</td>
+            <td class="mono">${r.memory_percent ?? "N/A"}</td>
+            <td class="mono">${r.candidate_before || "none"} &rarr; ${r.candidate_after || "none"}</td>
+            <td><span class="pill ${r.inference_status === "success" ? "pill-emerald" : "pill-danger"}">${r.inference_status}</span></td>
+            <td class="mono">${r.latency_ms ?? "N/A"}</td>
+            <td class="mono">${r.energy_status}</td>
+          </tr>`).join("")
+        : `<tr><td colspan="9" class="small-status">No live-snapshot evidence rows logged yet.</td></tr>`;
+    }
+  } catch { /* ignore when disconnected */ }
+}
+
+function setupLiveEdgeLab() {
+  const monBtn = document.getElementById("btn-toggle-monitor");
+  if (monBtn) {
+    monBtn.addEventListener("click", async () => {
+      const active = monBtn.dataset.active !== "0";
+      const res = await apiJson("/api/telemetry/monitor", {
+        method: "POST",
+        body: JSON.stringify({ action: active ? "stop" : "start" }),
+      });
+      toast(`Live telemetry monitor ${res.monitoring_active ? "started" : "stopped"}`, "ok");
+      await refreshLiveEdgeLab();
+    });
+  }
+  const wlSel = document.getElementById("wl-select");
+  const wlInp = document.getElementById("wl-input");
+  const gameRow = document.getElementById("wl-game-row");
+  if (wlSel && wlInp) {
+    wlSel.addEventListener("change", () => {
+      wlInp.value = WL_DEFAULTS[wlSel.value] || 100000;
+      if (gameRow) gameRow.classList.toggle("hidden", wlSel.value !== "game");
+    });
+  }
+  const startBtn = document.getElementById("btn-wl-start");
+  if (startBtn) {
+    startBtn.addEventListener("click", async () => {
+      try {
+        const res = await apiJson("/api/workloads/start", {
+          method: "POST",
+          body: JSON.stringify({
+            workload: wlSel.value,
+            input_size: Number(wlInp.value),
+            repeats: wlSel.value === "matrix" ? 20 : 1,
+            timeout_s: 30,
+          }),
+        });
+        toast(`Started ${res.workload} (run=${res.run_id}${res.pid ? `, pid=${res.pid}` : ""})`, "ok");
+        if (res.workload === "game") {
+          document.getElementById("wl-game-msg").textContent = res.message;
+        }
+        await refreshLiveEdgeLab();
+      } catch (err) {
+        toast(`Workload error: ${err.message}`, "err");
+      }
+    });
+  }
+  const stopBtn = document.getElementById("btn-wl-stop");
+  if (stopBtn) {
+    stopBtn.addEventListener("click", async () => {
+      const res = await apiJson("/api/workloads/stop", { method: "POST" });
+      toast(`Workload stop: ${res.status}`, "ok");
+      await refreshLiveEdgeLab();
+    });
+  }
+  const guessBtn = document.getElementById("btn-wl-guess");
+  if (guessBtn) {
+    guessBtn.addEventListener("click", async () => {
+      try {
+        const val = Number(document.getElementById("wl-guess-input").value);
+        const res = await apiJson("/api/workloads/game/guess", {
+          method: "POST",
+          body: JSON.stringify({ guess: val }),
+        });
+        document.getElementById("wl-game-msg").textContent = `${res.message} (attempts: ${res.attempts})`;
+      } catch (err) {
+        toast(`Game error: ${err.message}`, "err");
+      }
+    });
+  }
+  const adaptBtn = document.getElementById("btn-live-adapt");
+  if (adaptBtn) {
+    adaptBtn.addEventListener("click", async () => {
+      try {
+        const res = await apiJson("/api/adaptation/live_step", {
+          method: "POST",
+          body: JSON.stringify({ workload: wlSel ? wlSel.value : "inference" }),
+        });
+        const ev = res.evidence || {};
+        document.getElementById("live-decision-box").textContent =
+          `run=${ev.run_id} | source=${ev.profile_source} (${ev.profile_id}) | ` +
+          `${ev.candidate_before || "none"} -> ${ev.candidate_after} | ` +
+          `inference=${ev.inference_status} (${ev.latency_ms} ms) | reason=${ev.decision_reason}`;
+        toast(`Live snapshot adapted: ${ev.candidate_after}`, "ok");
+        await refreshAll();
+        await refreshLiveEdgeLab();
+      } catch (err) {
+        toast(`Live adaptation failed: ${err.message}`, "err");
+      }
+    });
+  }
+  setInterval(refreshLiveEdgeLab, 1500);
 }
 
 async function loadSamples() {
@@ -950,6 +1098,7 @@ async function init() {
     state.telemetryTimer = setInterval(pollTelemetryFast, state.refreshMs);
   }
   await refreshAll();
+  await refreshLiveEdgeLab();
   await loadSamples();
   await loadTestsList();
   evaluateTunerLive();

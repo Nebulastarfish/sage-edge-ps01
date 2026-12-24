@@ -33,6 +33,7 @@
         </select>
       </label>
       <div class="profile-pill" id="active-profile-pill">Profile: normal</div>
+      <button id="btn-toggle-monitor" class="btn btn-teal" title="Start or stop 1s live telemetry loop">Stop Monitoring</button>
       <button id="btn-open-settings" class="btn btn-icon" title="Customize Theme & UI Settings">&#9881; UI</button>
     </div>
 
@@ -201,6 +202,66 @@
               <button id="btn-reset" class="btn btn-subtle">Reset Events</button>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- Live Edge AI Lab: Bounded Workload + Live-Snapshot Adaptation + Evidence Download -->
+      <div class="card">
+        <div class="card-header">
+          <h2>Live Edge AI Lab (Real Snapshot &rarr; Controller &rarr; Inference &rarr; Evidence)</h2>
+          <div class="download-row">
+            <span id="live-source-pill" class="prov-badge prov-measured">LIVE</span>
+            <a class="btn btn-subtle" href="/api/download/evidence_csv" download="evidence_log.csv">Download Evidence CSV</a>
+            <a class="btn btn-subtle" href="/api/download/evidence_jsonl" download="evidence_log.jsonl">Download Evidence JSONL</a>
+          </div>
+        </div>
+        <div class="tuner-grid">
+          <div class="tuner-col">
+            <div class="controls-label">Allow-Listed Bounded Workload (Child Process — Safe Stop)</div>
+            <div class="action-btn-row" style="flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+              <select id="wl-select">
+                <option value="prime">prime (bounded prime count, max 500000)</option>
+                <option value="pi_approx">pi_approx (Nilakantha approximation, max 10000000)</option>
+                <option value="matrix">matrix (deterministic matmul, max 512)</option>
+                <option value="game">game (number-guessing interaction demo — not a benchmark)</option>
+              </select>
+              <input id="wl-input" type="number" value="100000" min="10" style="width:130px;" aria-label="Bounded input size" />
+              <button id="btn-wl-start" class="btn btn-primary">Start Workload</button>
+              <button id="btn-wl-stop" class="btn btn-warn">Stop Workload</button>
+            </div>
+            <div id="wl-status-line" class="small-status mono">Status: idle | Worker PID: N/A | Worker RSS: N/A (unavailable)</div>
+            <div id="wl-game-row" class="action-btn-row hidden" style="margin-top:8px;gap:8px;">
+              <input id="wl-guess-input" type="number" min="1" max="1000" placeholder="Enter guess" style="width:120px;" />
+              <button id="btn-wl-guess" class="btn btn-teal">Submit Guess</button>
+              <span id="wl-game-msg" class="small-status"></span>
+            </div>
+          </div>
+          <div class="tuner-col">
+            <div class="controls-label">Closed-Loop Live-Snapshot Adaptation (Application-Level Budget)</div>
+            <div class="action-btn-row" style="gap:8px;margin-bottom:8px;">
+              <button id="btn-live-adapt" class="btn btn-teal">Adapt from Live Snapshot &amp; Run Inference</button>
+              <span id="live-snap-summary" class="small-status mono">CPU: — | RAM: — | Temp: N/A | Throttle: N/A</span>
+            </div>
+            <div id="live-decision-box" class="small-status mono">Click "Adapt from Live Snapshot &amp; Run Inference" to feed live psutil metrics into AdaptiveController and log a verified evidence row.</div>
+          </div>
+        </div>
+        <div class="table-wrap" style="margin-top:10px;max-height:190px;overflow:auto;">
+          <table id="evidence-table" class="data-table">
+            <thead>
+              <tr>
+                <th>Run ID</th>
+                <th>Workload</th>
+                <th>Source</th>
+                <th>CPU %</th>
+                <th>RAM %</th>
+                <th>Candidate (before &rarr; after)</th>
+                <th>Inference</th>
+                <th>Latency (ms)</th>
+                <th>Energy</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
         </div>
       </div>
 

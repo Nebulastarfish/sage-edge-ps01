@@ -2,18 +2,46 @@
 
 from __future__ import annotations
 
+import csv
 from datetime import datetime, timezone
 import json
 from pathlib import Path
 import time
 from typing import Any
+import uuid
 
 import numpy as np
 
 from core.data_contract import RuntimeEvent, validate_runtime_event
 from core.inference_engine import InferenceEngine
 from core.registry import CandidateRegistry
-from core.telemetry import TelemetryCollector
+from core.telemetry import TelemetryCollector, derive_live_profile
+
+EVIDENCE_FIELDS: tuple[str, ...] = (
+    "run_id",
+    "timestamp_utc",
+    "host",
+    "platform",
+    "workload",
+    "profile_source",
+    "profile_id",
+    "cpu_percent",
+    "memory_percent",
+    "available_memory_bytes",
+    "process_rss_bytes",
+    "cpu_frequency_mhz",
+    "temperature_c",
+    "throttle_flag",
+    "worker_pid",
+    "worker_rss_bytes",
+    "candidate_before",
+    "candidate_after",
+    "decision_reason",
+    "inference_status",
+    "latency_ms",
+    "energy_status",
+    "notes",
+)
 
 
 POLICIES: tuple[str, ...] = (
@@ -102,6 +130,8 @@ class AdaptiveController:
         self.project_root = project_root
         self.split_path = project_root / "artifacts" / "digits_eval_split.npz"
         self.events_path = project_root / "results" / "runtime_events.jsonl"
+        self.evidence_path = project_root / "results" / "evidence_log.jsonl"
+        self.evidence_csv_path = project_root / "results" / "evidence_log.csv"
         self.telemetry = telemetry
         self.registry = registry or CandidateRegistry(project_root)
         self.engine = engine or InferenceEngine(
@@ -478,6 +508,104 @@ class AdaptiveController:
             },
             "profile": profile,
         }
+
+    def append_evidence_record(
+        self,
+        snapshot: dict[str, Any],
+        decision: dict[str, Any],
+        workload: str = "inference",
+        profile_source: str = "live-derived",
+        notes: str = "",
+        run_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Append one unified evidence record (Page 15 schema) to JSONL and sync CSV."""
+        ev = decision["event"]
+        rid = run_id or f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}_{uuid.uuid4().hex[:6]}"
+        inf_ok = bool(ev.get("switch_success"))
+        row: dict[str, Any] = {
+            "run_id": rid,
+            "timestamp_utc": ev["timestamp"],
+            "host": snapshot.get("host"),
+            "platform": snapshot.get("platform"),
+            "workload": workload,
+            "profile_source": profile_source,
+            "profile_id": ev.get("profile_id"),
+            "cpu_percent": snapshot.get("cpu_percent"),
+            "memory_percent": snapshot.get("memory_percent"),
+            "available_memory_bytes": snapshot.get("available_memory_bytes"),
+            "process_rss_bytes": snapshot.get("process_rss_bytes"),
+            "cpu_frequency_mhz": snapshot.get("cpu_frequency_mhz"),
+            "temperature_c": snapshot.get("temperature_c"),
+            "throttle_flag": snapshot.get("throttle_flag"),
+            "worker_pid": snapshot.get("worker_pid"),
+            "worker_rss_bytes": snapshot.get("worker_rss_bytes"),
+            "candidate_before": ev.get("previous_candidate_id"),
+            "candidate_after": ev.get("selected_candidate_id"),
+            "decision_reason": ev.get("switch_reason"),
+            "inference_status": "success" if inf_ok else "failed",
+            "latency_ms": ev.get("live_inference_ms"),
+            "energy_status": ev.get("energy_source", "estimated"),
+            "notes": notes or (ev.get("error_message") or ""),
+        }
+        self.evidence_path.parent.mkdir(parents=True, exist_ok=True)
+        with self.evidence_path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(row) + "\n")
+        self.sync_evidence_csv()
+        return row
+
+    def sync_evidence_csv(self) -> Path:
+        """Regenerate CSV export directly from append-only evidence_log.jsonl for guaranteed parity."""
+        self.evidence_csv_path.parent.mkdir(parents=True, exist_ok=True)
+        rows: list[dict[str, Any]] = []
+        if self.evidence_path.exists():
+            for line in self.evidence_path.read_text(encoding="utf-8").splitlines():
+                line = line.strip()
+                if line:
+                    rows.append(json.loads(line))
+        with self.evidence_csv_path.open("w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=list(EVIDENCE_FIELDS))
+            writer.writeheader()
+            for r in rows:
+                writer.writerow({k: r.get(k) for k in EVIDENCE_FIELDS})
+        return self.evidence_csv_path
+
+    def recent_evidence(self, limit: int = 40) -> list[dict[str, Any]]:
+        if not self.evidence_path.exists():
+            return []
+        lines = self.evidence_path.read_text(encoding="utf-8").splitlines()
+        out: list[dict[str, Any]] = []
+        for line in lines[-max(1, min(limit, 500)) :]:
+            line = line.strip()
+            if line:
+                out.append(json.loads(line))
+        return list(reversed(out))
+
+    def step_from_live_snapshot(
+        self,
+        policy_id: str | None = None,
+        workload: str = "inference",
+        log_event: bool = True,
+        snapshot_override: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Run one closed-loop decision from a real ResourceSnapshot (live-derived profile)."""
+        snapshot = (
+            snapshot_override
+            if snapshot_override is not None
+            else self.telemetry.resource_snapshot(collect_fresh=True)
+        )
+        live_profile = derive_live_profile(snapshot)
+        decision = self.step(live_profile, policy_id=policy_id, log_event=log_event)
+        evidence = self.append_evidence_record(
+            snapshot=snapshot,
+            decision=decision,
+            workload=workload,
+            profile_source="live-derived",
+            notes="; ".join(live_profile.get("trigger_reasons", [])),
+        ) if log_event else None
+        decision["snapshot"] = snapshot
+        decision["profile_source"] = "live-derived"
+        decision["evidence"] = evidence
+        return decision
 
     def evaluate_baselines(
         self, profile_sequence: list[dict[str, Any]], policy_id: str = "balanced"

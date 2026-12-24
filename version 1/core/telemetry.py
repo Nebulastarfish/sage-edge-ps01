@@ -8,6 +8,8 @@ from datetime import datetime, timezone
 import os
 from pathlib import Path
 import platform
+import shutil
+import subprocess
 import threading
 import time
 from typing import Any
@@ -92,6 +94,107 @@ def _read_cpu_temperature_c() -> tuple[float | str, str]:
     return "unavailable", "unavailable"
 
 
+def _read_pi_throttle_flag() -> tuple[str | None, str]:
+    """Read Raspberry Pi vcgencmd get_throttled flag only when available."""
+    vcgencmd = shutil.which("vcgencmd")
+    if not vcgencmd:
+        return None, "unavailable"
+    try:
+        proc = subprocess.run(
+            [vcgencmd, "get_throttled"],
+            capture_output=True,
+            text=True,
+            timeout=1.5,
+            check=False,
+        )
+        if proc.returncode == 0 and proc.stdout.strip():
+            return proc.stdout.strip(), "measured"
+    except Exception:
+        pass
+    return None, "unavailable"
+
+
+def derive_live_profile(snapshot: dict[str, Any]) -> dict[str, Any]:
+    """Map a real ResourceSnapshot to an application-level resource budget profile.
+
+    Explicitly marks ``profile_source="live-derived"`` and never claims OS throttling.
+    Thresholds are documented here and used directly by the existing AdaptiveController:
+    - Critical: CPU >= 85% or RAM >= 90% or available RAM < 512 MB or deadline_misses >= 3
+      -> deadline_ms=0.40, memory_budget_kb=15.0, energy_budget_mj=4.0
+    - Moderate: CPU >= 60% or RAM >= 75% or available RAM < 1024 MB or queue >= 4
+      -> deadline_ms=0.70, memory_budget_kb=25.0, energy_budget_mj=6.5
+    - Nominal: otherwise
+      -> deadline_ms=1.50, memory_budget_kb=100.0, energy_budget_mj=12.0
+    """
+    cpu = float(snapshot["cpu_percent"]) if snapshot.get("cpu_percent") is not None else 0.0
+    mem_pct = float(snapshot["memory_percent"]) if snapshot.get("memory_percent") is not None else 0.0
+    avail_bytes = snapshot.get("available_memory_bytes")
+    avail_mb = (float(avail_bytes) / (1024.0 * 1024.0)) if avail_bytes is not None else 4096.0
+    q_len = int(snapshot.get("request_queue_length", 0))
+    d_misses = int(snapshot.get("deadline_misses", 0))
+
+    reasons: list[str] = []
+    if cpu >= 85.0:
+        reasons.append(f"cpu_percent={cpu:.1f}%>=85%")
+    if mem_pct >= 90.0:
+        reasons.append(f"memory_percent={mem_pct:.1f}%>=90%")
+    if avail_mb < 512.0:
+        reasons.append(f"available_ram_mb={avail_mb:.0f}<512")
+    if d_misses >= 3:
+        reasons.append(f"deadline_misses={d_misses}>=3")
+
+    if reasons:
+        return {
+            "profile_id": "live_tight",
+            "label": "Live-Derived Tight Budget",
+            "node_condition": "Application-level tight budget from live snapshot: " + ", ".join(reasons),
+            "deadline_ms": 0.40,
+            "memory_budget_kb": 15.0,
+            "energy_budget_mj": 4.0,
+            "request_queue_length": max(q_len, 4),
+            "provenance": "live-derived",
+            "profile_source": "live-derived",
+            "trigger_reasons": reasons,
+        }
+
+    mod_reasons: list[str] = []
+    if cpu >= 60.0:
+        mod_reasons.append(f"cpu_percent={cpu:.1f}%>=60%")
+    if mem_pct >= 75.0:
+        mod_reasons.append(f"memory_percent={mem_pct:.1f}%>=75%")
+    if avail_mb < 1024.0:
+        mod_reasons.append(f"available_ram_mb={avail_mb:.0f}<1024")
+    if q_len >= 4:
+        mod_reasons.append(f"queue_length={q_len}>=4")
+
+    if mod_reasons:
+        return {
+            "profile_id": "live_moderate",
+            "label": "Live-Derived Moderate Budget",
+            "node_condition": "Application-level moderate budget from live snapshot: " + ", ".join(mod_reasons),
+            "deadline_ms": 0.70,
+            "memory_budget_kb": 25.0,
+            "energy_budget_mj": 6.5,
+            "request_queue_length": max(q_len, 2),
+            "provenance": "live-derived",
+            "profile_source": "live-derived",
+            "trigger_reasons": mod_reasons,
+        }
+
+    return {
+        "profile_id": "live_nominal",
+        "label": "Live-Derived Nominal Budget",
+        "node_condition": f"Nominal live snapshot (CPU={cpu:.1f}%, RAM={mem_pct:.1f}%, avail={avail_mb:.0f} MB)",
+        "deadline_ms": 1.50,
+        "memory_budget_kb": 100.0,
+        "energy_budget_mj": 12.0,
+        "request_queue_length": max(q_len, 1),
+        "provenance": "live-derived",
+        "profile_source": "live-derived",
+        "trigger_reasons": [f"cpu_percent={cpu:.1f}%<60%", f"memory_percent={mem_pct:.1f}%<75%"],
+    }
+
+
 @dataclass
 class TelemetrySample:
     """Single timestamped telemetry reading with explicit provenance."""
@@ -163,6 +266,73 @@ class TelemetryCollector:
         self._deadline_misses: int = 0
         self._throughput_samples_s: float | None = None
         self._recent_errors: deque[str] = deque(maxlen=15)
+        self._worker_pid: int | None = None
+
+    @property
+    def is_monitoring(self) -> bool:
+        return bool(self._thread and self._thread.is_alive() and not self._stop_event.is_set())
+
+    def set_worker_pid(self, pid: int | None) -> None:
+        """Track an active bounded workload child-process PID for RSS observation."""
+        with self._lock:
+            self._worker_pid = int(pid) if pid is not None else None
+
+    def resource_snapshot(self, collect_fresh: bool = True) -> dict[str, Any]:
+        """Return agreed ResourceSnapshot schema with null for unavailable sensors."""
+        sample = self.collect_once() if collect_fresh else self.latest()
+        sample_dict = sample.to_dict() if hasattr(sample, "to_dict") else sample
+
+        vm = psutil.virtual_memory()
+        proc_rss_bytes = int(self._process.memory_info().rss)
+        freq_val = sample_dict.get("cpu_freq_mhz")
+        cpu_freq_mhz = float(freq_val) if isinstance(freq_val, (int, float)) else None
+        temp_val = sample_dict.get("cpu_temp_c")
+        temp_c = float(temp_val) if isinstance(temp_val, (int, float)) else None
+        throttle_flag, throttle_prov = _read_pi_throttle_flag()
+
+        with self._lock:
+            wpid = self._worker_pid
+
+        worker_rss_bytes: int | None = None
+        worker_status = "idle"
+        if wpid is not None:
+            try:
+                wp = psutil.Process(wpid)
+                worker_rss_bytes = int(wp.memory_info().rss)
+                worker_status = wp.status()
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                worker_status = "unavailable"
+
+        prov = {
+            "cpu_percent": "measured",
+            "memory_percent": "measured",
+            "available_memory_bytes": "measured",
+            "process_rss_bytes": "measured",
+            "cpu_frequency_mhz": "measured" if cpu_freq_mhz is not None else "unavailable",
+            "temperature_c": sample_dict.get("cpu_temp_provenance", "unavailable"),
+            "throttle_flag": throttle_prov,
+            "worker_rss_bytes": "measured" if worker_rss_bytes is not None else "unavailable",
+        }
+        return {
+            "timestamp_utc": sample_dict["timestamp"],
+            "host": self._host_profile["target_label"],
+            "platform": f"{self._host_profile['os']} {self._host_profile['os_release']} ({self._host_profile['machine']})",
+            "cpu_percent": float(sample_dict["cpu_percent"]),
+            "memory_percent": float(vm.percent),
+            "total_memory_bytes": int(vm.total),
+            "available_memory_bytes": int(vm.available),
+            "process_rss_bytes": proc_rss_bytes,
+            "cpu_frequency_mhz": cpu_freq_mhz,
+            "temperature_c": temp_c,
+            "throttle_flag": throttle_flag,
+            "worker_pid": wpid,
+            "worker_rss_bytes": worker_rss_bytes,
+            "worker_status": worker_status,
+            "request_queue_length": int(sample_dict["request_queue_length"]),
+            "deadline_misses": int(sample_dict["deadline_misses"]),
+            "monitoring_active": self.is_monitoring,
+            "provenance": prov,
+        }
 
     @property
     def host_profile(self) -> dict[str, Any]:

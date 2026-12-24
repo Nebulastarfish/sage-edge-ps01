@@ -1,61 +1,65 @@
-# SAGE-Edge — Self-Adaptive, Energy-Aware Edge AI Framework
+# SAGE-EDGE — Self-Adaptive, Energy-Aware Edge AI Framework
 
 **AICUXORA 2027 · Defense · PS-01**
 
-SAGE-Edge is a proposed team project for demonstrating an Edge AI runtime that automatically selects model configurations under changing resource, workload, deadline, and energy constraints. Develop locally first, then deploy and measure on a borrowed Raspberry Pi where available.
+> **Active tested build:** [`version 1/`](version%201/) (FastAPI + offline HTML5 Canvas Mission Control + verified `.npz` adaptive runtime).
+> **Pi 4 snapshot (merged via PR #1):** [`rasp ver 1/`](rasp%20ver%201/) — scripts & bundle for Raspberry Pi 4 (4 GB ARM64). **Not yet benchmarked on physical Pi 4 hardware.**
 
-> **Status:** Initial project scaffold only. This is not yet a completed PS-01 solution. Candidate metrics in the demo are synthetic examples. Real model inference, measured compression, working quantization, genuine candidate architecture search, multi-task scheduling, and measured/calibrated energy evaluation remain to be implemented and verified.
+---
 
-## Start locally
+## Quick Start (Active Build: `version 1/`)
 
-Python 3.10+ is recommended.
+Python 3.10+ (tested on Python 3.12.10, Windows 11 AMD64).
 
-```bash
+```powershell
+cd "version 1"
 python -m venv .venv
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-# macOS/Linux: source .venv/bin/activate
-python -m pip install -r requirements.txt
-streamlit run app.py
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+# 1. Automated contract, acceptance, live-snapshot & bounded-workload tests
+.\.venv\Scripts\python.exe -m pytest tests/ -v
+
+# 2. Smoke test & 6-step adaptation baseline comparison
+.\.venv\Scripts\python.exe scripts/run_smoke_test.py
+.\.venv\Scripts\python.exe scripts/run_adaptation_test.py
+
+# 3. Launch Mission Control Dashboard (http://127.0.0.1:8080)
+.\.venv\Scripts\python.exe run_sage_edge.py --no-browser
 ```
 
-Run tests:
+On Raspberry Pi OS 64-bit (**only on actual Pi 4 hardware**):
 
 ```bash
-python -m pytest
+cd "version 1"
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m pytest tests/ -v
+python run_sage_edge.py --lan --no-browser
 ```
 
-## Key files
+---
 
-- `app.py` — Streamlit dashboard concept using clearly labelled illustrative metrics.
-- `src/sage_edge/controller.py` — deterministic feasibility-first candidate selector; this is not NAS and does not run neural-network inference.
-- `src/sage_edge/profiles.py` — sample candidates and resource profiles, explicitly marked synthetic.
-- `tests/` — initial controller tests.
-- `docs/` — architecture, workflow, requirements traceability, team roles, collaboration guidance, and recruitment blueprint.
+## What Is Implemented vs. Limitations (Honest Provenance)
 
-## PS-01 capabilities to implement and validate
+- **LIVE (`measured`):** `psutil` CPU %, per-core CPU, RAM used/available/%, process RSS, optional worker PID RSS, inference latency (`perf_counter`), peak traced allocations (`tracemalloc`).
+- **LIVE-DERIVED (`live-derived`):** Application-level resource budget policy in `core/telemetry.py` (`derive_live_profile`) feeds real snapshots into `core/controller.py` (`AdaptiveController`). This does **not** throttle the OS CPU or RAM.
+- **SIMULATED (`simulated`):** The 6 scripted defense operating profiles (`PROFILES` in `core/controller.py`) and interactive constraint sliders.
+- **ESTIMATED (`estimated`):** Energy per inference uses the analytical model `active_power_watts * median_latency_ms` (`15.0 W` PC / `4.5 W` Pi 4). No physical power meter is attached.
+- **UNAVAILABLE (`unavailable` / `null`):** CPU temperature on Windows and Raspberry Pi `vcgencmd get_throttled` on non-Pi hosts. Never faked as `0`.
+- **NOT TESTED ON PI:** All current manifest benchmarks were collected on Windows 11 (AMD64).
+- **Bounded demo workloads:** `prime`, `pi_approx` (series approximation, not exact digits), `matrix` (deterministic fixed-seed matmul), and `game` (interaction demo only, not a CPU benchmark) execute safely via allow-listed worker logic with real PID termination on Stop.
 
-1. Automatic adaptation to changing hardware/resource conditions.
-2. Dynamic compression responsive to resource budgets.
-3. Hardware-aware architecture search considering latency, memory and energy.
-4. Adaptive numerical precision, such as FP32/INT8 where the backend supports it.
-5. Real-time inference optimization under variable workloads and deadlines.
-6. Energy-aware computation and resource allocation across tasks.
-7. Monitoring for accuracy, latency, memory and energy.
-8. Comparisons against static, fixed-compression and fixed-precision baselines under changing conditions.
-9. Demonstration that the runtime adapts without manual retuning.
+---
 
-See `docs/requirements-traceability.md` for acceptance tests and evidence.
+## Documentation & Evidence
 
-## Proposed stack
+- [`version 1/docs/12H_ACCEPTANCE_MATRIX.md`](version%201/docs/12H_ACCEPTANCE_MATRIX.md) — T01–T13 & PS-01 acceptance matrix
+- [`version 1/docs/THIRD_PARTY_NOTICES.md`](version%201/docs/THIRD_PARTY_NOTICES.md) — Libraries, dataset, and license attributions
+- [`version 1/docs/ARCHITECTURE.md`](version%201/docs/ARCHITECTURE.md) — Architecture & data flow
+- [`version 1/docs/HANDOFF.md`](version%201/docs/HANDOFF.md) — Verified 10-candidate benchmark summary
+- [`version 1/PI4_README.md`](rasp%20ver%201/PI4_README.md) — Raspberry Pi 4 deployment notes
 
-Python · PyTorch/TorchVision · supported inference/quantization backend · NumPy/Pandas · `psutil` · Streamlit · Plotly · pytest · Raspberry Pi OS 64-bit for optional physical deployment.
-
-## Design workspace
-
-Editable Figma file: https://www.figma.com/design/kRxDmhw5MebhQGC0GhpCcG
-
-## Team workflow and attribution
-
-See `CONTRIBUTING.md` and `docs/team-roles.md`. Use personal accounts and reviewable pull requests. Never commit passwords or tokens. Attribute public code, datasets, and models, and check AICUXORA's active-sprint and AI-assisted-code rules before submission.
-
-Never present simulated values, placeholder metrics, or uncalibrated energy estimates as device measurements. This repository is a working scaffold, not a claim that the official requirements are already satisfied.
+**Note on legacy files:** `version 1/sage_edge/` contains an earlier ONNX/SQLite experiment tree trained on a different split (`digits_split_seed42.npz`) and is preserved for history only; it is not loaded by the active `.npz` runtime.
