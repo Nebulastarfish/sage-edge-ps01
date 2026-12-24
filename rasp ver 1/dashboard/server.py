@@ -50,6 +50,28 @@ DASHBOARD_DIR = PROJECT_ROOT / "dashboard"
 ARTIFACTS_DIR = PROJECT_ROOT / "artifacts"
 RESULTS_DIR = PROJECT_ROOT / "results"
 THEME_PATH = DASHBOARD_DIR / "theme_config.json"
+CANDIDATE_ID_RE = re.compile(r"^[a-z0-9_-]{1,48}$")
+HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+ALLOWED_PALETTE_KEYS: frozenset[str] = frozenset(
+    {
+        "bg_primary",
+        "bg_surface",
+        "bg_elevated",
+        "border_subtle",
+        "text_primary",
+        "text_secondary",
+        "accent_primary",
+        "fp32_color",
+        "fp16_color",
+        "int8_color",
+        "mixed_color",
+        "measured_color",
+        "estimated_color",
+        "simulated_color",
+        "unavailable_color",
+        "danger_color",
+    }
+)
 
 
 def _load_theme() -> dict[str, Any]:
@@ -231,7 +253,13 @@ def api_update_theme(req: ThemeUpdateRequest) -> dict[str, Any]:
     if req.preset is not None:
         current["preset"] = req.preset
     if req.palette:
-        current.setdefault("palette", {}).update(req.palette)
+        filtered_palette = {
+            k: v
+            for k, v in req.palette.items()
+            if k in ALLOWED_PALETTE_KEYS and isinstance(v, str) and HEX_COLOR_RE.match(v)
+        }
+        if filtered_palette:
+            current.setdefault("palette", {}).update(filtered_palette)
     THEME_PATH.write_text(json.dumps(current, indent=2), encoding="utf-8")
     return current
 
@@ -542,6 +570,17 @@ def api_benchmark_run(req: BenchmarkRunRequest) -> dict[str, Any]:
     if not cand:
         raise HTTPException(status_code=404, detail=f"Candidate {req.candidate_id!r} not found")
     split = prepare_frozen_digits_split(ARTIFACTS_DIR / "digits_eval_split.npz")
+    baseline = controller.registry.get("mlp_full_fp32")
+    if baseline and (PROJECT_ROOT / baseline["artifact_path"]).exists():
+        base_tensor_kb = float(baseline["tensor_memory_kb"])
+        ref_logits = (
+            None
+            if cand["candidate_id"] == baseline["candidate_id"]
+            else forward_artifact(load_artifact(PROJECT_ROOT / baseline["artifact_path"]), split["x_val"])
+        )
+    else:
+        base_tensor_kb = float(cand["tensor_memory_kb"])
+        ref_logits = None
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     rec, raw_rows, _ = benchmark_candidate_artifact(
         candidate_meta=cand,
@@ -550,8 +589,8 @@ def api_benchmark_run(req: BenchmarkRunRequest) -> dict[str, Any]:
         y_val=split["y_val"],
         x_test=split["x_test"],
         y_test=split["y_test"],
-        ref_val_logits=None,
-        fp32_baseline_tensor_kb=float(cand["tensor_memory_kb"]),
+        ref_val_logits=ref_logits,
+        fp32_baseline_tensor_kb=base_tensor_kb,
         benchmark_run_id=run_id,
         warmup_runs=req.warmup_runs,
         timed_runs=req.measured_runs,
@@ -633,8 +672,11 @@ def api_matrix_lab(req: MatrixLabRequest) -> dict[str, Any]:
 @app.post("/api/experiments/build")
 def api_build_experiment(req: ExperimentBuildRequest) -> dict[str, Any]:
     cid = req.candidate_id.strip().lower().replace(" ", "_")
-    if not cid:
-        raise HTTPException(status_code=400, detail="candidate_id cannot be empty")
+    if not cid or not CANDIDATE_ID_RE.match(cid):
+        raise HTTPException(
+            status_code=400,
+            detail="candidate_id must match ^[a-z0-9_-]{1,48}$",
+        )
     if req.architecture_id not in ARCHITECTURES:
         raise HTTPException(status_code=400, detail=f"Unknown architecture_id: {req.architecture_id}")
     if any(c["candidate_id"] == cid for c in controller.candidates):

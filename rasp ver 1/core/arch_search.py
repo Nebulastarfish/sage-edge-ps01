@@ -39,6 +39,7 @@ def run_bounded_arch_search(
     min_val_acc_pct: float = 95.0,
     seed: int = 42,
     timed_runs: int = 20,
+    output_path: Path | None = None,
 ) -> dict[str, Any]:
     """Evaluate <= 6 compact architectures on frozen split, filter, rank, and persist."""
     split = prepare_frozen_digits_split(project_root / "artifacts" / "digits_eval_split.npz", seed=seed)
@@ -52,7 +53,7 @@ def run_bounded_arch_search(
             split["x_train"],
             split["y_train"],
             hidden_layers=layers,
-            max_iter=200,
+            max_iter=400,
             seed=seed,
         )
         bundle = convert_mlp_to_precision(ws, bs, precision="fp32", quant_granularity="none")
@@ -123,7 +124,7 @@ def run_bounded_arch_search(
         "best_arch_id": evaluated[0]["arch_id"] if evaluated and evaluated[0]["feasible"] else None,
         "results": evaluated,
     }
-    out_path = project_root / "results" / "arch_search_results.json"
+    out_path = output_path or (project_root / "results" / "arch_search_results.json")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     return payload

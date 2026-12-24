@@ -6,6 +6,8 @@ from pathlib import Path
 import sys
 
 import numpy as np
+import pytest
+from fastapi import HTTPException
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -18,15 +20,22 @@ from core.inference_engine import InferenceEngine
 from core.registry import CandidateRegistry
 from core.scheduler import WorkloadScheduler
 from core.telemetry import TelemetryCollector
+import dashboard.server as server_mod
 from dashboard.server import (
+    BenchmarkRunRequest,
     BurstRequest,
+    ExperimentBuildRequest,
     InferRequest,
     ProfileRequest,
+    ThemeUpdateRequest,
+    api_benchmark_run,
+    api_build_experiment,
     api_health,
     api_infer,
     api_samples,
     api_scheduler_burst,
     api_trigger_profile,
+    api_update_theme,
 )
 
 
@@ -121,33 +130,78 @@ def test_j_workload_scheduler_edf_and_misses() -> None:
     assert summary["tasks"][0]["priority"] == 1
 
 
-def test_f_bounded_arch_search_reproducible() -> None:
+def test_f_bounded_arch_search_reproducible(tmp_path: Path) -> None:
     """Bounded architecture search evaluates <= 6 architectures and writes results JSON."""
+    out_file = tmp_path / "arch_search_results.json"
     res = run_bounded_arch_search(
-        PROJECT_ROOT, max_latency_ms=2.0, max_memory_kb=60.0, min_val_acc_pct=94.0, timed_runs=10
+        PROJECT_ROOT,
+        max_latency_ms=2.0,
+        max_memory_kb=60.0,
+        min_val_acc_pct=94.0,
+        timed_runs=10,
+        output_path=out_file,
     )
     assert res["search_space_size"] <= 6
     assert res["best_arch_id"] is not None
-    assert (PROJECT_ROOT / "results" / "arch_search_results.json").exists()
+    assert out_file.exists()
 
 
-def test_i_dashboard_api_integration() -> None:
+def test_i_dashboard_api_integration(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Test I: FastAPI endpoints serve live engine state, inference, scheduler, and profiles."""
-    health = api_health()
-    assert health["status"] == "ok"
-    assert health["candidates_loaded"] >= 8
+    monkeypatch.setattr(server_mod.controller, "events_path", tmp_path / "runtime_events.jsonl")
+    monkeypatch.setattr(server_mod, "_last_controller_decision", dict(server_mod._last_controller_decision))
+    prev_cid = server_mod.controller.active_candidate_id
+    prev_prof = server_mod.controller.active_profile_id
+    prev_pol = server_mod.controller.active_policy_id
+    prev_steps = server_mod.controller._steps_since_switch
 
-    samples = api_samples(limit=4)
-    assert len(samples["samples"]) == 4
+    try:
+        health = api_health()
+        assert health["status"] == "ok"
+        assert health["candidates_loaded"] >= 8
 
-    # Ensure a model is loaded via profile trigger
-    prof = api_trigger_profile(ProfileRequest(profile_id="memory_constrained"))
-    assert "rejected_candidates" in prof
-    assert prof["event"]["switch_success"] is True
+        samples = api_samples(limit=4)
+        assert len(samples["samples"]) == 4
 
-    inf = api_infer(InferRequest(sample_index=0, batch_size=2))
-    assert inf["record"]["status"] == "ok"
-    assert inf["record"]["batch_size"] == 2
+        # Ensure a model is loaded via profile trigger without mutating live event log
+        prof = api_trigger_profile(ProfileRequest(profile_id="memory_constrained"))
+        assert "rejected_candidates" in prof
+        assert prof["event"]["switch_success"] is True
+        assert (tmp_path / "runtime_events.jsonl").exists()
 
-    burst = api_scheduler_burst(BurstRequest(num_tasks=6, deadline_ms=10.0))
-    assert burst["tasks_executed"] == 6
+        inf = api_infer(InferRequest(sample_index=0, batch_size=2))
+        assert inf["record"]["status"] == "ok"
+        assert inf["record"]["batch_size"] == 2
+
+        burst = api_scheduler_burst(BurstRequest(num_tasks=6, deadline_ms=10.0))
+        assert burst["tasks_executed"] == 6
+    finally:
+        server_mod.controller.active_candidate_id = prev_cid
+        server_mod.controller.active_profile_id = prev_prof
+        server_mod.controller.active_policy_id = prev_pol
+        server_mod.controller._steps_since_switch = prev_steps
+
+
+def test_p0_benchmark_baseline_and_input_validation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Verify P0 fixes: FP32 baseline in /api/benchmark/run, candidate_id sanitization, theme allowlist."""
+    bench = api_benchmark_run(
+        BenchmarkRunRequest(candidate_id="mlp_full_int8_tensor", warmup_runs=1, measured_runs=5)
+    )
+    assert bench["candidate"]["compression_ratio_vs_fp32"] > 3.0
+    assert bench["candidate"]["mae_vs_fp32"] > 0.0
+
+    with pytest.raises(HTTPException) as exc:
+        api_build_experiment(ExperimentBuildRequest(candidate_id="../escape"))
+    assert exc.value.status_code == 400
+
+    tmp_theme = tmp_path / "theme_config.json"
+    tmp_theme.write_text(server_mod.THEME_PATH.read_text(encoding="utf-8"), encoding="utf-8")
+    monkeypatch.setattr(server_mod, "THEME_PATH", tmp_theme)
+    updated = api_update_theme(
+        ThemeUpdateRequest(palette={"evil_key": "#ffffff", "accent_primary": "not-a-color", "fp32_color": "#112233"})
+    )
+    assert "evil_key" not in updated["palette"]
+    assert updated["palette"]["accent_primary"] != "not-a-color"
+    assert updated["palette"]["fp32_color"] == "#112233"
