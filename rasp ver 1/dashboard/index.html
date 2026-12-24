@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAGE-EDGE Mission Control</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="mission-strip">
+    <div class="brand-block">
+      <div class="brand-title-row">
+        <span class="brand-logo" aria-hidden="true"></span>
+        <span id="brand-title" class="brand-title">SAGE-EDGE MISSION CONTROL</span>
+        <span id="brand-badge" class="pill pill-accent">AICUXORA 2027 | PS-01</span>
+      </div>
+      <div id="brand-subtitle" class="brand-subtitle">Self-Adaptive Edge AI Optimization &amp; INT8 Compression Studio</div>
+    </div>
+
+    <div class="strip-telemetry">
+      <div class="host-pill" id="host-pill">Detecting host...</div>
+      <div class="heartbeat-pill">
+        <span id="heartbeat-dot" class="dot dot-stale"></span>
+        <span id="heartbeat-label">CONNECTING</span>
+      </div>
+      <label class="policy-select-wrap">
+        <span>Policy</span>
+        <select id="policy-select">
+          <option value="balanced">balanced</option>
+          <option value="accuracy_first">accuracy_first</option>
+          <option value="latency_first">latency_first</option>
+          <option value="low_energy">low_energy</option>
+        </select>
+      </label>
+      <div class="profile-pill" id="active-profile-pill">Profile: normal</div>
+      <button id="btn-open-settings" class="btn btn-icon" title="Customize Theme & UI Settings">&#9881; UI</button>
+    </div>
+
+    <div class="provenance-legend" title="Strict data provenance status">
+      <span class="prov-badge prov-measured">MEASURED</span>
+      <span class="prov-badge prov-estimated">ESTIMATED</span>
+      <span class="prov-badge prov-simulated">SIMULATED</span>
+      <span class="prov-badge prov-unavailable">UNAVAILABLE</span>
+    </div>
+  </header>
+
+  <nav class="tab-bar" role="tablist">
+    <button class="tab-btn active" data-tab="overview">1. Mission Control</button>
+    <button class="tab-btn" data-tab="inference">2. Inference &amp; Input Lab</button>
+    <button class="tab-btn" data-tab="taskmanager">3. Live Task Manager</button>
+    <button class="tab-btn" data-tab="studio">4. Compression &amp; Lab</button>
+    <button class="tab-btn" data-tab="audit">5. Baselines &amp; Manifest</button>
+    <button class="tab-btn" data-tab="tests">6. Tests &amp; Process Runner</button>
+  </nav>
+
+  <div id="disconnect-banner" class="disconnect-banner hidden">
+    DISCONNECTED / DATA UNAVAILABLE — Backend telemetry server is unreachable. Sparklines paused.
+  </div>
+
+  <!-- Slide-out Personalization Drawer -->
+  <aside id="settings-drawer" class="settings-drawer hidden" aria-label="UI Personalization">
+    <div class="drawer-header">
+      <h3>Mission Control UI Settings</h3>
+      <button id="btn-close-settings" class="btn btn-subtle">&times;</button>
+    </div>
+    <div class="drawer-body">
+      <label>Theme Preset
+        <select id="ui-preset">
+          <option value="deep_slate">Deep Slate Defense (Default)</option>
+          <option value="cyber_amber">Tactical Cyber Amber</option>
+          <option value="minimal_obsidian">Minimal Obsidian</option>
+          <option value="arctic_console">Arctic Console (High Contrast)</option>
+        </select>
+      </label>
+      <label>Layout Density
+        <select id="ui-density">
+          <option value="compact">Compact (High Signal)</option>
+          <option value="comfortable">Comfortable (Spacious)</option>
+        </select>
+      </label>
+      <label>Font Scale: <span id="ui-font-val" class="mono">1.00</span>x
+        <input id="ui-font-scale" type="range" min="0.85" max="1.20" step="0.05" value="1.0" />
+      </label>
+      <label>Telemetry Refresh: <span id="ui-refresh-val" class="mono">1000</span> ms
+        <input id="ui-refresh-ms" type="range" min="500" max="4000" step="250" value="1000" />
+      </label>
+      <button id="btn-save-theme" class="btn btn-primary" style="width:100%;">Save to theme_config.json</button>
+      <div class="small-status">All visual customizations persist in <code>dashboard/theme_config.json</code>.</div>
+    </div>
+  </aside>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <main class="main-container">
+    <!-- TAB 1: MISSION CONTROL OVERVIEW -->
+    <section id="tab-overview" class="tab-panel active">
+      <!-- AICUXORA 2027 · DEFENSE · PS-01 Alignment Strip -->
+      <div class="card ps01-strip">
+        <div class="ps01-head">
+          <div class="ps01-title-row">
+            <span class="pill pill-accent mono">PS-01 · DEFENSE</span>
+            <strong>Self-Adaptive, Energy-Aware Edge AI Framework</strong>
+            <span class="small-status">Resource-constrained sensing &amp; monitoring node — live runtime switches compression, precision, NAS architecture &amp; scheduling automatically</span>
+          </div>
+          <span class="prov-badge prov-measured">AUTO-ADAPTIVE RUNTIME</span>
+        </div>
+        <div class="ps01-challenge-grid">
+          <button class="challenge-chip" data-jump="studio">1. Dynamic Compression<small>L1 Prune · SVD · Compact</small></button>
+          <button class="challenge-chip" data-jump="studio">2. Hardware-Aware NAS<small>6-Arch Bounded Search</small></button>
+          <button class="challenge-chip" data-jump="studio">3. Per-Layer Quantization<small>FP32 · FP16 · INT8 · MIXED</small></button>
+          <button class="challenge-chip" data-jump="inference">4. Workload &amp; Deadlines<small>Priority + EDF Scheduler</small></button>
+          <button class="challenge-chip" data-jump="overview">5. Energy-Aware Control<small>Hard Budgets · Cooldown</small></button>
+          <button class="challenge-chip" data-jump="audit">6. Baseline Comparison<small>Static vs Fixed vs Adaptive</small></button>
+        </div>
+      </div>
+
+      <div class="grid-2-col">
+        <div class="card hero-card">
+          <div class="card-header">
+            <h2>Active Runtime Candidate</h2>
+            <span id="hero-format-badge" class="format-badge format-fp32">FP32</span>
+          </div>
+          <div class="hero-id-row">
+            <span id="hero-candidate-id" class="mono hero-id">—</span>
+            <span id="hero-method-tag" class="pill pill-subtle">—</span>
+            <span id="hero-delta-pill" class="pill pill-emerald">—</span>
+          </div>
+
+          <div class="kpi-grid-5">
+            <div class="kpi-box">
+              <div class="kpi-label">Val Accuracy <span class="prov-mini prov-measured">M</span></div>
+              <div id="hero-val-acc" class="kpi-value mono">—</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">Live Latency <span class="prov-mini prov-measured">M</span></div>
+              <div id="hero-live-lat" class="kpi-value mono">—</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">Tensor RAM <span class="prov-mini prov-measured">M</span></div>
+              <div id="hero-tensor-kb" class="kpi-value mono">—</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">MACs / Sample <span class="prov-mini prov-measured">M</span></div>
+              <div id="hero-macs" class="kpi-value mono">—</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">Est. Energy <span class="prov-mini prov-estimated">E</span></div>
+              <div id="hero-energy" class="kpi-value mono">—</div>
+            </div>
+          </div>
+
+          <div id="hero-layer-map" class="layer-map-row" aria-label="Per-layer numerical precision map"></div>
+
+          <div id="hero-switch-banner" class="switch-reason-banner">
+            Waiting for controller decision...
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Constraint Headroom &amp; Profile Controls</h2>
+            <span class="prov-badge prov-simulated">PROFILE BUDGETS</span>
+          </div>
+          <div class="gauge-list">
+            <div class="gauge-item">
+              <div class="gauge-top">
+                <span>p95 Latency vs Deadline</span>
+                <span id="gauge-lat-text" class="mono">—</span>
+              </div>
+              <div class="gauge-track"><div id="gauge-lat-fill" class="gauge-fill"></div></div>
+            </div>
+            <div class="gauge-item">
+              <div class="gauge-top">
+                <span>Tensor RAM vs Memory Budget</span>
+                <span id="gauge-mem-text" class="mono">—</span>
+              </div>
+              <div class="gauge-track"><div id="gauge-mem-fill" class="gauge-fill"></div></div>
+            </div>
+            <div class="gauge-item">
+              <div class="gauge-top">
+                <span>Est. Energy vs Energy Budget</span>
+                <span id="gauge-eng-text" class="mono">—</span>
+              </div>
+              <div class="gauge-track"><div id="gauge-eng-fill" class="gauge-fill"></div></div>
+            </div>
+          </div>
+
+          <div class="controls-section">
+            <div class="controls-label">Defense Sensing Node Operating Profiles (Auto-Adapts — No Manual Model Picking)</div>
+            <div class="profile-btn-grid">
+              <button class="btn profile-btn" data-profile="normal" title="Unconstrained ISR patrol node">Nominal ISR Patrol</button>
+              <button class="btn profile-btn" data-profile="memory_constrained" title="Multi-sensor RAM contention (22 KB)">RAM Contention</button>
+              <button class="btn profile-btn" data-profile="strict_deadline" title="Threat burst sub-ms deadline (0.40 ms)">Threat Burst</button>
+              <button class="btn profile-btn" data-profile="low_energy" title="Battery reserve stealth power (4.5 mJ)">Stealth / Battery</button>
+              <button class="btn btn-warn profile-btn" data-profile="extreme_infeasible" title="Degraded link infeasible envelope">Degraded / Infeasible</button>
+              <button class="btn profile-btn" data-profile="recovery_normal" title="Post-surge patrol recovery">Patrol Recovery</button>
+            </div>
+            <div class="action-btn-row">
+              <button id="btn-run-6step" class="btn btn-primary">Run 6-Step Adaptation Test</button>
+              <button id="btn-auto-demo" class="btn btn-teal">Auto-Stress Demo: OFF</button>
+              <button id="btn-reset" class="btn btn-subtle">Reset Events</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Systems-Design Constraint & Policy Weight Tuner -->
+      <div class="card">
+        <div class="card-header">
+          <h2>Interactive Constraint Studio &amp; Objective Weight Tuner</h2>
+          <div class="download-row">
+            <span id="tuner-rec-pill" class="pill pill-accent">Recommended: —</span>
+            <button id="btn-apply-custom" class="btn btn-teal">Apply Live to Controller</button>
+          </div>
+        </div>
+        <div class="tuner-grid">
+          <div class="tuner-col">
+            <div class="controls-label">Hard Constraint Budgets (What-If Simulation)</div>
+            <label class="slider-row">Deadline (p95 ms): <strong id="c-lat-val" class="mono">1.50</strong>
+              <input id="c-lat" type="range" min="0.1" max="3.0" step="0.05" value="1.5" />
+            </label>
+            <label class="slider-row">Memory Budget (KB): <strong id="c-mem-val" class="mono">100</strong>
+              <input id="c-mem" type="range" min="1" max="100" step="1" value="100" />
+            </label>
+            <label class="slider-row">Energy Budget (mJ): <strong id="c-eng-val" class="mono">12.0</strong>
+              <input id="c-eng" type="range" min="0.5" max="15" step="0.5" value="12" />
+            </label>
+            <label class="slider-row">Min Val Accuracy (%): <strong id="c-acc-val" class="mono">95.0</strong>
+              <input id="c-acc" type="range" min="90" max="98" step="0.2" value="95" />
+            </label>
+          </div>
+          <div class="tuner-col">
+            <div class="controls-label">Ranking Objective Weights (Auto-Normalized)</div>
+            <label class="slider-row">Accuracy Weight: <strong id="w-acc-val" class="mono">0.50</strong>
+              <input id="w-acc" type="range" min="0" max="1" step="0.05" value="0.5" />
+            </label>
+            <label class="slider-row">Latency Weight: <strong id="w-lat-val" class="mono">0.25</strong>
+              <input id="w-lat" type="range" min="0" max="1" step="0.05" value="0.25" />
+            </label>
+            <label class="slider-row">Memory Weight: <strong id="w-mem-val" class="mono">0.15</strong>
+              <input id="w-mem" type="range" min="0" max="1" step="0.05" value="0.15" />
+            </label>
+            <label class="slider-row">Energy Weight: <strong id="w-eng-val" class="mono">0.10</strong>
+              <input id="w-eng" type="range" min="0" max="1" step="0.05" value="0.1" />
+            </label>
+          </div>
+        </div>
+        <div class="table-wrap" style="margin-top:10px;">
+          <table class="data-table" id="feasibility-table">
+            <thead>
+              <tr>
+                <th>Candidate ID</th>
+                <th>Format</th>
+                <th>Status</th>
+                <th>Val Acc</th>
+                <th>Lat Margin (ms)</th>
+                <th>Mem Margin (KB)</th>
+                <th>Eng Margin (mJ)</th>
+                <th>Objective Score</th>
+                <th>Violations / Notes</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Live Switch Timeline &amp; Adaptation Event Log</h2>
+          <div class="download-row">
+            <span id="cooldown-pill" class="pill pill-subtle">Cooldown: —</span>
+            <span class="pill pill-subtle" id="events-count-pill">0 events</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="events-table">
+            <thead>
+              <tr>
+                <th>Time (UTC)</th>
+                <th>Profile</th>
+                <th>Policy</th>
+                <th>Transition</th>
+                <th>Format</th>
+                <th>Live Lat (ms)</th>
+                <th>Status</th>
+                <th>Switch Reason</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: INFERENCE CONSOLE & INPUT DATA LAB -->
+    <section id="tab-inference" class="tab-panel">
+      <div class="grid-2-col">
+        <div class="card">
+          <div class="card-header">
+            <h2>Interactive 8×8 Input Digit Inspector &amp; Drawer</h2>
+            <span class="prov-badge prov-measured">REAL INPUT TENSOR</span>
+          </div>
+          <div class="input-lab-layout">
+            <div class="digit-canvas-wrap">
+              <canvas id="digit-canvas" width="224" height="224"></canvas>
+              <div id="pixel-hover-info" class="mono small-status">Hover cell to inspect pixel intensity (0–16)</div>
+              <div class="action-btn-row" style="margin-top:6px;">
+                <button id="btn-digit-clear" class="btn btn-subtle">Clear</button>
+                <button id="btn-digit-invert" class="btn btn-subtle">Invert</button>
+                <button id="btn-digit-restore" class="btn btn-subtle">Load Sample</button>
+              </div>
+            </div>
+            <div class="input-meta-col">
+              <div class="lab-controls">
+                <label>Test Sample
+                  <select id="infer-sample-select"></select>
+                </label>
+                <label>Batch Size
+                  <input id="infer-batch" type="number" min="1" max="32" value="1" style="width:70px;" />
+                </label>
+                <label>Compute Path
+                  <select id="infer-compute-mode">
+                    <option value="blas_fast">BLAS Fast (W8A32/W16A32)</option>
+                    <option value="strict_low_prec">Strict Low-Prec (INT32 Accum / FP16 Loop)</option>
+                  </select>
+                </label>
+              </div>
+              <button id="btn-run-infer" class="btn btn-primary" style="width:100%;margin-bottom:10px;">Run Real Inference on Active Model</button>
+              <div id="infer-result-box" class="switch-reason-banner">
+                Select a sample or draw a digit on the 8×8 canvas, then click Run Real Inference.
+              </div>
+              <div id="input-stats-grid" class="counters-grid" style="margin-top:10px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>10-Class Softmax Probability Distribution</h2>
+            <span id="top2-margin-pill" class="pill pill-accent">Margin: —</span>
+          </div>
+          <div id="probs-bars" class="probs-bars"></div>
+        </div>
+      </div>
+
+      <div class="grid-2-col">
+        <div class="card">
+          <div class="card-header">
+            <h2>Recent Inference Records</h2>
+            <span class="prov-badge prov-measured">ACTUAL EXECUTIONS</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="infer-history-table">
+              <thead>
+                <tr>
+                  <th>Req ID</th>
+                  <th>Candidate</th>
+                  <th>Input Ref</th>
+                  <th>Batch</th>
+                  <th>Prediction</th>
+                  <th>Confidence</th>
+                  <th>Latency (ms)</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Priority + EDF Workload Scheduler</h2>
+            <span class="pill pill-subtle">Starvation Aging Enabled</span>
+          </div>
+          <div class="lab-controls">
+            <label>Burst Tasks
+              <input id="burst-count" type="number" min="2" max="48" value="12" style="width:70px;" />
+            </label>
+            <label>Base Deadline (ms)
+              <input id="burst-deadline" type="number" min="0.5" max="50" step="0.5" value="2.0" style="width:80px;" />
+            </label>
+            <button id="btn-run-burst" class="btn btn-teal">Dispatch Workload Burst</button>
+          </div>
+          <div id="burst-summary-box" class="switch-reason-banner">
+            Dispatch a mixed-priority burst (P1 Alert / P2 Telemetry / P3 Batch) to measure EDF queue &amp; deadline misses.
+          </div>
+          <div class="table-wrap" style="margin-top:10px;">
+            <table class="data-table" id="scheduler-table">
+              <thead>
+                <tr>
+                  <th>Task ID</th>
+                  <th>Prio</th>
+                  <th>Deadline (ms)</th>
+                  <th>Candidate</th>
+                  <th>Latency (ms)</th>
+                  <th>Met</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: LIVE PC / RUNTIME TASK MANAGER -->
+    <section id="tab-taskmanager" class="tab-panel">
+      <div class="kpi-grid-4">
+        <div class="card spark-card">
+          <div class="spark-header">
+            <span>Total CPU % <span class="prov-mini prov-measured">M</span></span>
+            <span id="tm-cpu-val" class="mono spark-val">—</span>
+          </div>
+          <canvas id="spark-cpu" width="320" height="84"></canvas>
+        </div>
+        <div class="card spark-card">
+          <div class="spark-header">
+            <span>System RAM Used <span class="prov-mini prov-measured">M</span></span>
+            <span id="tm-ram-val" class="mono spark-val">—</span>
+          </div>
+          <canvas id="spark-ram" width="320" height="84"></canvas>
+        </div>
+        <div class="card spark-card">
+          <div class="spark-header">
+            <span>Python Process RSS <span class="prov-mini prov-measured">M</span></span>
+            <span id="tm-rss-val" class="mono spark-val">—</span>
+          </div>
+          <canvas id="spark-rss" width="320" height="84"></canvas>
+        </div>
+        <div class="card spark-card">
+          <div class="spark-header">
+            <span>Active Inference Latency <span class="prov-mini prov-measured">M</span></span>
+            <span id="tm-lat-val" class="mono spark-val">—</span>
+          </div>
+          <canvas id="spark-lat" width="320" height="84"></canvas>
+        </div>
+      </div>
+
+      <div class="grid-2-col">
+        <div class="card">
+          <div class="card-header">
+            <h2>Per-Core CPU Utilization Matrix</h2>
+            <span class="prov-badge prov-measured">MEASURED</span>
+          </div>
+          <div id="per-core-grid" class="per-core-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Host Hardware &amp; Process Counters</h2>
+            <span id="tm-host-label" class="pill pill-subtle">—</span>
+          </div>
+          <div class="counters-grid">
+            <div class="counter-item"><span>CPU Clock</span><strong id="tm-freq" class="mono">—</strong></div>
+            <div class="counter-item"><span>SoC / CPU Temp</span><strong id="tm-temp" class="mono">—</strong></div>
+            <div class="counter-item"><span>RAM Available</span><strong id="tm-ram-avail" class="mono">—</strong></div>
+            <div class="counter-item"><span>Swap Used</span><strong id="tm-swap" class="mono">—</strong></div>
+            <div class="counter-item"><span>Threads</span><strong id="tm-threads" class="mono">—</strong></div>
+            <div class="counter-item"><span>Disk R/W</span><strong id="tm-disk" class="mono">—</strong></div>
+            <div class="counter-item"><span>Net S/R</span><strong id="tm-net" class="mono">—</strong></div>
+            <div class="counter-item"><span>Uptime</span><strong id="tm-uptime" class="mono">—</strong></div>
+            <div class="counter-item"><span>Throughput</span><strong id="tm-tput" class="mono">—</strong></div>
+            <div class="counter-item"><span>Deadline Misses</span><strong id="tm-misses" class="mono">—</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: COMPRESSION & INT8 QUANTIZATION STUDIO -->
+    <section id="tab-studio" class="tab-panel">
+      <div class="format-strip">
+        <div class="format-col format-col-fp32">
+          <div class="format-col-head">
+            <span class="format-badge format-fp32">FP32</span>
+            <strong>Baseline Floating Point</strong>
+          </div>
+          <p>32-bit IEEE float (<code>4 bytes/param</code>, <code>1.0x</code> RAM). Native OpenBLAS / NEON SIMD matmul.</p>
+        </div>
+        <div class="format-col format-col-fp16">
+          <div class="format-col-head">
+            <span class="format-badge format-fp16">FP16</span>
+            <strong>Half-Precision Float (W16A32 Fast)</strong>
+          </div>
+          <p>16-bit IEEE float (<code>2 bytes/param</code>, <code>0.50x</code> RAM). Uses <code>W16A32 BLAS</code> to avoid slow software scalar FP16 loops on CPUs without FP16 ALU.</p>
+        </div>
+        <div class="format-col format-col-int8">
+          <div class="format-col-head">
+            <span class="format-badge format-int8">INT8 QUANTIZED</span>
+            <strong>W8A32 BLAS vs Safe INT32-Accum</strong>
+          </div>
+          <p>8-bit signed integer <code>[-127, 127]</code> (<code>1 byte/param</code>, <code>0.25x</code> RAM). <strong>W8A32 BLAS</strong> gives both 4x RAM drop &amp; speedup; <strong>INT32-Accum</strong> proves overflow-safe integer math.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Measured Compression Impact vs FP32 Baseline</h2>
+          <select id="comp-metric-select">
+            <option value="tensor_memory_kb">Tensor RAM (KB) — Lower is Better</option>
+            <option value="artifact_size_kb">Disk Artifact (KB) — Lower is Better</option>
+            <option value="mac_count">MACs / Sample — Lower is Better</option>
+            <option value="median_latency_ms">Median Latency (ms) — Lower is Better</option>
+            <option value="energy_per_inference_mj">Est. Energy (mJ) — Lower is Better</option>
+          </select>
+        </div>
+        <canvas id="comp-impact-canvas" width="980" height="270"></canvas>
+      </div>
+
+      <div class="grid-2-col">
+        <div class="card">
+          <div class="card-header">
+            <h2>7-Path Live Matrix Ops Lab</h2>
+            <span class="prov-badge prov-measured">BLAS VS SCALAR LOOP</span>
+          </div>
+          <div class="lab-controls">
+            <label>Matrix Size
+              <select id="lab-size">
+                <option value="128">128 x 128</option>
+                <option value="256" selected>256 x 256</option>
+                <option value="384">384 x 384</option>
+                <option value="512">512 x 512</option>
+              </select>
+            </label>
+            <label>Repeats
+              <input id="lab-repeats" type="number" min="5" max="60" value="20" style="width:70px;" />
+            </label>
+            <button id="btn-run-lab" class="btn btn-primary">Execute on Host</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="lab-table">
+              <thead>
+                <tr>
+                  <th>Mode</th>
+                  <th>RAM (KB)</th>
+                  <th>Ratio</th>
+                  <th>Med (ms)</th>
+                  <th>p95 (ms)</th>
+                  <th>MAE</th>
+                  <th>Cosine</th>
+                  <th>Sat %</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Interactive Candidate Builder</h2>
+            <span class="pill pill-subtle">Saves real .npz + manifest</span>
+          </div>
+          <form id="builder-form" class="builder-grid">
+            <label>Candidate ID
+              <input id="b-cid" type="text" placeholder="e.g. mlp_prune40_int8_ch" required />
+            </label>
+            <label>Base Architecture
+              <select id="b-arch">
+                <option value="mlp_full">mlp_full (64-128-64-10)</option>
+                <option value="mlp_compact">mlp_compact (64-32-10)</option>
+              </select>
+            </label>
+            <label>Structured L1 Prune (%)
+              <input id="b-prune" type="number" min="0" max="60" step="5" value="25" />
+            </label>
+            <label>Fine-Tune Epochs
+              <input id="b-ft" type="number" min="0" max="30" value="10" />
+            </label>
+            <label>SVD Rank (0 = off)
+              <input id="b-svd" type="number" min="0" max="64" value="0" />
+            </label>
+            <label>Precision &amp; Quantization
+              <select id="b-prec">
+                <option value="mixed:per_layer_mixed">MIXED Per-Layer (L0 FP16 · L1 INT8 · L2 FP32)</option>
+                <option value="int8:per_channel">INT8 (Per-Channel)</option>
+                <option value="int8:per_tensor">INT8 (Per-Tensor)</option>
+                <option value="fp16:none">FP16 (Half Float)</option>
+                <option value="fp32:none">FP32 (Float Baseline)</option>
+              </select>
+            </label>
+            <div class="builder-actions">
+              <button type="submit" class="btn btn-teal">Build, Benchmark &amp; Register</button>
+              <span id="builder-status" class="mono small-status"></span>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="grid-2-col">
+        <div class="card">
+          <div class="card-header">
+            <h2>Controlled Benchmark Runner</h2>
+            <span class="prov-badge prov-measured">RELOAD + TIMED</span>
+          </div>
+          <div class="lab-controls">
+            <label>Candidate
+              <select id="bench-cand-select"></select>
+            </label>
+            <label>Warmup
+              <input id="bench-warmup" type="number" min="1" max="20" value="5" style="width:60px;" />
+            </label>
+            <label>Measured
+              <input id="bench-runs" type="number" min="5" max="100" value="30" style="width:65px;" />
+            </label>
+            <button id="btn-run-bench" class="btn btn-primary">Run Benchmark</button>
+          </div>
+          <div id="bench-result-box" class="switch-reason-banner">Select a candidate to run a controlled benchmark.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Bounded Hardware-Aware Arch Search</h2>
+            <span class="pill pill-subtle">6 Architectures (Seed 42)</span>
+          </div>
+          <div class="lab-controls">
+            <label>Max p95 (ms)
+              <input id="as-lat" type="number" min="0.2" max="20" step="0.1" value="1.5" style="width:68px;" />
+            </label>
+            <label>Max RAM (KB)
+              <input id="as-mem" type="number" min="5" max="200" step="5" value="55" style="width:68px;" />
+            </label>
+            <label>Min Acc (%)
+              <input id="as-acc" type="number" min="80" max="100" step="0.5" value="95" style="width:68px;" />
+            </label>
+            <button id="btn-run-arch-search" class="btn btn-teal">Run Search</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="arch-search-table">
+              <thead>
+                <tr>
+                  <th>Arch ID</th>
+                  <th>Layers</th>
+                  <th>Val Acc</th>
+                  <th>p95 (ms)</th>
+                  <th>RAM (KB)</th>
+                  <th>Feasible</th>
+                  <th>Score / Reason</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Pareto Frontier: Validation Accuracy (%) vs Resource Cost</h2>
+          <label class="inline-select">X-Axis:
+            <select id="pareto-x-axis">
+              <option value="median_latency_ms">Median Latency (ms)</option>
+              <option value="tensor_memory_kb">Tensor Memory (KB)</option>
+              <option value="energy_per_inference_mj">Est. Energy (mJ)</option>
+            </select>
+          </label>
+        </div>
+        <canvas id="pareto-canvas" width="980" height="300"></canvas>
+      </div>
+    </section>
+
+    <!-- TAB 5: BASELINES, MANIFEST & AUDIT -->
+    <section id="tab-audit" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Baseline vs SAGE-EDGE Adaptive Comparison</h2>
+          <div class="download-row">
+            <a class="btn btn-subtle" href="/api/download/manifest">Manifest JSON</a>
+            <a class="btn btn-subtle" href="/api/download/summary">Summary CSV</a>
+            <a class="btn btn-subtle" href="/api/download/events">Events JSONL</a>
+            <a class="btn btn-subtle" href="/api/download/ledger">Ledger CSV</a>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="baselines-table">
+            <thead>
+              <tr>
+                <th>Strategy</th>
+                <th>Avg Test Acc</th>
+                <th>Total Med Lat (ms)</th>
+                <th>Total Est. Energy (mJ)</th>
+                <th>Deadline Misses</th>
+                <th>Memory Violations</th>
+                <th>Auto Switches</th>
+                <th>Energy Source</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Registered Candidate Manifest</h2>
+          <input id="manifest-search" type="search" placeholder="Filter by ID, precision, method..." />
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="manifest-table">
+            <thead>
+              <tr>
+                <th>Candidate ID</th>
+                <th>Method</th>
+                <th>Format</th>
+                <th>Val Acc</th>
+                <th>Test Acc</th>
+                <th>Med / p95 (ms)</th>
+                <th>Tensor KB</th>
+                <th>Disk KB</th>
+                <th>Ratio</th>
+                <th>MACs</th>
+                <th>Energy (mJ)</th>
+                <th>SHA-256</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Experiment Ledger (Chronological Tracker)</h2>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="ledger-table">
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>Run ID</th>
+                <th>Candidate</th>
+                <th>Method</th>
+                <th>Format</th>
+                <th>Val Acc (&Delta;)</th>
+                <th>Latency (&Delta; ms)</th>
+                <th>Tensor KB</th>
+                <th>Ratio</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: VISIBLE TESTS & PROCESS RUNNER -->
+    <section id="tab-tests" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Visible Test Suites &amp; Verification Process Runner</h2>
+          <button id="btn-run-all-tests" class="btn btn-teal">Run Full Verification Pipeline</button>
+        </div>
+        <div id="test-cards-grid" class="test-cards-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Parsed Test Case Status (Pytest)</h2>
+          <span id="parsed-cases-summary" class="pill pill-subtle">Run Pytest Suite to populate</span>
+        </div>
+        <div id="parsed-cases-grid" class="parsed-cases-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Live Process Console Output (stdout / stderr)</h2>
+          <div class="download-row">
+            <span id="console-meta-pill" class="pill pill-subtle">Idle</span>
+            <button id="btn-copy-console" class="btn btn-subtle">Copy Output</button>
+            <button id="btn-clear-console" class="btn btn-subtle">Clear</button>
+          </div>
+        </div>
+        <pre id="test-console-output" class="terminal-console">Click any "Run Process" button above to execute real verification scripts and inspect their output here.</pre>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
