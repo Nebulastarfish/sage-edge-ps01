@@ -1,0 +1,30 @@
+{
+  "title": "SAGE-EDGE · AICUXORA 2027 DEFENSE PS-01",
+  "subtitle": "Self-Adaptive, Energy-Aware Edge AI Framework — Live Compression, NAS & Per-Layer Quantization",
+  "badge_text": "DEFENSE · PS-01 · AUTO-ADAPT",
+  "problem_statement_id": "PS-01",
+  "problem_statement_title": "Self-Adaptive, Energy-Aware Edge AI Framework",
+  "category": "Defense",
+  "refresh_ms": 1000,
+  "density": "compact",
+  "font_scale": 1.0,
+  "preset": "deep_slate",
+  "palette": {
+    "bg_primary": "#070b14",
+    "bg_surface": "#0f172a",
+    "bg_elevated": "#162033",
+    "border_subtle": "#24324a",
+    "text_primary": "#e2e8f0",
+    "text_secondary": "#94a3b8",
+    "accent_primary": "#38bdf8",
+    "fp32_color": "#3b82f6",
+    "fp16_color": "#f59e0b",
+    "int8_color": "#14b8a6",
+    "mixed_color": "#a855f7",
+    "measured_color": "#10b981",
+    "estimated_color": "#f59e0b",
+    "simulated_color": "#3b82f6",
+    "unavailable_color": "#64748b",
+    "danger_color": "#ef4444"
+  }
+}
