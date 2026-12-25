@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Model One · SAGE-EDGE</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Persistent Tactical Sidebar (inspired by Sage_edge_dashboard-main) -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-hex">SE</div>
+        <div>
+          <div class="brand-name">Model One</div>
+          <div class="brand-tag mono">PS-01 · DEFENSE</div>
+        </div>
+      </div>
+
+      <nav class="side-nav" role="tablist">
+        <div class="nav-group-label">OPERATIONS</div>
+        <button class="nav-item active" data-tab="overview">
+          <span class="nav-dot"></span><span>Mission Control</span>
+        </button>
+        <button class="nav-item" data-tab="terminal">
+          <span class="nav-ico">&gt;_</span><span>Benchmark Terminal</span>
+        </button>
+        <button class="nav-item" data-tab="taskmanager">
+          <span class="nav-ico">◈</span><span>Live Task Manager</span>
+        </button>
+
+        <div class="nav-group-label">OPTIMIZATION</div>
+        <button class="nav-item" data-tab="adaptive">
+          <span class="nav-ico">◎</span><span>Adaptive Intelligence</span>
+        </button>
+        <button class="nav-item" data-tab="compression">
+          <span class="nav-ico">⬡</span><span>Compression Lab</span>
+        </button>
+        <button class="nav-item" data-tab="inference">
+          <span class="nav-ico">▤</span><span>Inference &amp; EDF Queue</span>
+        </button>
+
+        <div class="nav-group-label">EVIDENCE</div>
+        <button class="nav-item" data-tab="audit">
+          <span class="nav-ico">≡</span><span>Baselines &amp; Audit</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="node-status-row">
+          <span id="heartbeat-dot" class="dot dot-stale"></span>
+          <span id="heartbeat-label" class="mono">CONNECTING</span>
+        </div>
+        <div id="sidebar-host" class="sidebar-meta mono">Detecting node...</div>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="content-col">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div id="view-title" class="view-title">Mission Control</div>
+          <div id="view-subtitle" class="view-subtitle">Self-Adaptive, Energy-Aware Edge AI Framework · AICUXORA 2027</div>
+        </div>
+        <div class="topbar-right">
+          <span id="active-profile-pill" class="chip chip-sim">profile: normal</span>
+          <label class="policy-wrap">
+            <span>Policy</span>
+            <select id="policy-select">
+              <option value="balanced">balanced</option>
+              <option value="accuracy_first">accuracy_first</option>
+              <option value="latency_first">latency_first</option>
+              <option value="low_energy">low_energy</option>
+            </select>
+          </label>
+          <div class="prov-strip">
+            <span class="prov-badge prov-measured">MEASURED</span>
+            <span class="prov-badge prov-estimated">ESTIMATED</span>
+            <span class="prov-badge prov-simulated">SIMULATED</span>
+          </div>
+        </div>
+      </header>
+
+      <div id="disconnect-banner" class="disconnect-banner hidden">
+        DISCONNECTED / DATA UNAVAILABLE — Backend API unreachable. Live telemetry paused.
+      </div>
+
+      <main class="main-scroll">
+        <!-- VIEW 1: MISSION CONTROL -->
+        <section id="tab-overview" class="tab-panel active">
+          <div class="grid-hero">
+            <div class="card hero-card">
+              <div class="card-head">
+                <h2>Active Runtime Candidate</h2>
+                <span id="hero-format-badge" class="fmt-badge fmt-fp32">FP32</span>
+              </div>
+              <div class="hero-id-row">
+                <span id="hero-candidate-id" class="hero-id mono">—</span>
+                <span id="hero-method-tag" class="chip">—</span>
+                <span id="hero-delta-pill" class="chip chip-ok">—</span>
+              </div>
+              <div id="hero-layer-map" class="layer-map"></div>
+
+              <div class="kpi-row">
+                <div class="kpi">
+                  <span class="kpi-lbl">VAL ACCURACY</span>
+                  <strong id="hero-val-acc" class="mono">—</strong>
+                </div>
+                <div class="kpi">
+                  <span class="kpi-lbl">LIVE LATENCY</span>
+                  <strong id="hero-live-lat" class="mono">—</strong>
+                </div>
+                <div class="kpi">
+                  <span class="kpi-lbl">TENSOR RAM</span>
+                  <strong id="hero-tensor-kb" class="mono">—</strong>
+                </div>
+                <div class="kpi">
+                  <span class="kpi-lbl">MACs / SAMPLE</span>
+                  <strong id="hero-macs" class="mono">—</strong>
+                </div>
+                <div class="kpi">
+                  <span class="kpi-lbl">EST. ENERGY</span>
+                  <strong id="hero-energy" class="mono">—</strong>
+                </div>
+              </div>
+
+              <div id="hero-switch-banner" class="reason-banner">Waiting for controller decision...</div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>Constraint Headroom &amp; Profiles</h2>
+                <span class="prov-badge prov-simulated">AUTO-ADAPT</span>
+              </div>
+              <div class="gauges">
+                <div class="gauge">
+                  <div class="gauge-lbl"><span>p95 Latency vs Deadline</span><span id="gauge-lat-text" class="mono">—</span></div>
+                  <div class="gauge-track"><div id="gauge-lat-fill" class="gauge-fill"></div></div>
+                </div>
+                <div class="gauge">
+                  <div class="gauge-lbl"><span>Tensor RAM vs Budget</span><span id="gauge-mem-text" class="mono">—</span></div>
+                  <div class="gauge-track"><div id="gauge-mem-fill" class="gauge-fill"></div></div>
+                </div>
+                <div class="gauge">
+                  <div class="gauge-lbl"><span>Est. Energy vs Budget</span><span id="gauge-eng-text" class="mono">—</span></div>
+                  <div class="gauge-track"><div id="gauge-eng-fill" class="gauge-fill"></div></div>
+                </div>
+              </div>
+
+              <div class="profile-grid">
+                <button class="btn profile-btn" data-profile="normal">Nominal Patrol</button>
+                <button class="btn profile-btn" data-profile="memory_constrained">RAM Contention</button>
+                <button class="btn profile-btn" data-profile="strict_deadline">Threat Burst</button>
+                <button class="btn profile-btn" data-profile="low_energy">Battery Reserve</button>
+                <button class="btn btn-danger profile-btn" data-profile="extreme_infeasible">Infeasible</button>
+                <button class="btn profile-btn" data-profile="recovery_normal">Recovery</button>
+              </div>
+              <div class="btn-row">
+                <button id="btn-run-6step" class="btn btn-primary">Run 6-Step Adaptation</button>
+                <button id="btn-auto-demo" class="btn btn-secondary">Auto-Demo: OFF</button>
+                <button id="btn-reset" class="btn btn-ghost">Reset Log</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Live Switch Timeline</h2>
+              <div class="btn-row">
+                <span id="cooldown-pill" class="chip">Cooldown: —</span>
+                <span id="events-count-pill" class="chip">0 events</span>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="tbl" id="events-table">
+                <thead>
+                  <tr>
+                    <th>Time</th><th>Profile</th><th>Policy</th><th>Transition</th><th>Format</th><th>Live ms</th><th>Status</th><th>Reason</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: INTERACTIVE BENCHMARKING TERMINAL -->
+        <section id="tab-terminal" class="tab-panel">
+          <div class="card terminal-card">
+            <div class="card-head">
+              <h2>Interactive Benchmarking Terminal</h2>
+              <div class="btn-row">
+                <span id="term-status-pill" class="chip chip-ok mono">READY</span>
+                <button id="btn-term-copy" class="btn btn-ghost">Copy Log</button>
+                <button id="btn-term-clear" class="btn btn-ghost">Clear</button>
+              </div>
+            </div>
+
+            <div class="term-quick-bar">
+              <button class="chip-btn" data-cmd="help">help</button>
+              <button class="chip-btn" data-cmd="status">status</button>
+              <button class="chip-btn" data-cmd="models">models</button>
+              <button class="chip-btn" data-cmd="smoke">smoke</button>
+              <button class="chip-btn" data-cmd="adapt">adapt</button>
+              <button class="chip-btn" data-cmd="lab 256">lab 256</button>
+              <button class="chip-btn" data-cmd="nas">nas</button>
+              <button class="chip-btn" data-cmd="hardware">hardware</button>
+              <button class="chip-btn" data-cmd="har">har</button>
+              <button class="chip-btn" data-cmd="pytest">pytest</button>
+            </div>
+
+            <pre id="term-output" class="term-output">SAGE-EDGE Tactical Benchmarking Terminal v2.0
+Connected to live FastAPI runtime. Type 'help' or click a command chip above.
+──────────────────────────────────────────────────────────────────────────
+</pre>
+
+            <form id="term-form" class="term-input-row">
+              <span class="term-prompt mono">sage-edge@node:~$</span>
+              <input id="term-input" class="term-input mono" type="text" autocomplete="off"
+                     placeholder="Type command (e.g. models, smoke, adapt, bench mlp_prune35_int8_channel, lab 256, pytest)..." />
+              <button type="submit" class="btn btn-primary">Run</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- VIEW 3: LIVE TASK MANAGER -->
+        <section id="tab-taskmanager" class="tab-panel">
+          <div class="grid-4">
+            <div class="card spark-card">
+              <div class="spark-top"><span>CPU %</span><strong id="tm-cpu-val" class="mono">—</strong></div>
+              <canvas id="spark-cpu" width="320" height="86"></canvas>
+            </div>
+            <div class="card spark-card">
+              <div class="spark-top"><span>RAM Used</span><strong id="tm-ram-val" class="mono">—</strong></div>
+              <canvas id="spark-ram" width="320" height="86"></canvas>
+            </div>
+            <div class="card spark-card">
+              <div class="spark-top"><span>Process RSS</span><strong id="tm-rss-val" class="mono">—</strong></div>
+              <canvas id="spark-rss" width="320" height="86"></canvas>
+            </div>
+            <div class="card spark-card">
+              <div class="spark-top"><span>Inference Latency</span><strong id="tm-lat-val" class="mono">—</strong></div>
+              <canvas id="spark-lat" width="320" height="86"></canvas>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <h2>Per-Core CPU Utilization Matrix</h2>
+                <span class="prov-badge prov-measured">MEASURED</span>
+              </div>
+              <div id="per-core-grid" class="core-grid"></div>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <h2>Host Hardware Counters</h2>
+                <span id="tm-host-label" class="chip mono">—</span>
+              </div>
+              <div class="counters-grid">
+                <div class="counter"><span>CPU Clock</span><strong id="tm-freq" class="mono">—</strong></div>
+                <div class="counter"><span>SoC Temp</span><strong id="tm-temp" class="mono">—</strong></div>
+                <div class="counter"><span>RAM Free</span><strong id="tm-ram-avail" class="mono">—</strong></div>
+                <div class="counter"><span>Swap Used</span><strong id="tm-swap" class="mono">—</strong></div>
+                <div class="counter"><span>Threads</span><strong id="tm-threads" class="mono">—</strong></div>
+                <div class="counter"><span>Disk R/W</span><strong id="tm-disk" class="mono">—</strong></div>
+                <div class="counter"><span>Net S/R</span><strong id="tm-net" class="mono">—</strong></div>
+                <div class="counter"><span>Uptime</span><strong id="tm-uptime" class="mono">—</strong></div>
+                <div class="counter"><span>Throughput</span><strong id="tm-tput" class="mono">—</strong></div>
+                <div class="counter"><span>Deadline Misses</span><strong id="tm-misses" class="mono">—</strong></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: ADAPTIVE INTELLIGENCE CENTRE -->
+        <section id="tab-adaptive" class="tab-panel">
+          <div class="card">
+            <div class="card-head">
+              <h2>Constraint Tuner &amp; Objective Weight Matrix</h2>
+              <div class="btn-row">
+                <span id="tuner-rec-pill" class="chip chip-ok">Recommended: —</span>
+                <button id="btn-apply-custom" class="btn btn-primary">Apply Live to Controller</button>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="slider-panel">
+                <div class="panel-lbl">HARD CONSTRAINT BUDGETS</div>
+                <label class="slider-row">Deadline p95 (ms): <strong id="c-lat-val" class="mono">1.50</strong>
+                  <input id="c-lat" type="range" min="0.1" max="3.0" step="0.05" value="1.5" />
+                </label>
+                <label class="slider-row">Memory Budget (KB): <strong id="c-mem-val" class="mono">100</strong>
+                  <input id="c-mem" type="range" min="1" max="100" step="1" value="100" />
+                </label>
+                <label class="slider-row">Energy Budget (mJ): <strong id="c-eng-val" class="mono">12.0</strong>
+                  <input id="c-eng" type="range" min="0.5" max="15" step="0.5" value="12" />
+                </label>
+                <label class="slider-row">Min Val Accuracy (%): <strong id="c-acc-val" class="mono">95.0</strong>
+                  <input id="c-acc" type="range" min="90" max="98" step="0.2" value="95" />
+                </label>
+              </div>
+              <div class="slider-panel">
+                <div class="panel-lbl">OBJECTIVE RANKING WEIGHTS</div>
+                <label class="slider-row">Accuracy: <strong id="w-acc-val" class="mono">0.50</strong>
+                  <input id="w-acc" type="range" min="0" max="1" step="0.05" value="0.5" />
+                </label>
+                <label class="slider-row">Latency: <strong id="w-lat-val" class="mono">0.25</strong>
+                  <input id="w-lat" type="range" min="0" max="1" step="0.05" value="0.25" />
+                </label>
+                <label class="slider-row">Memory: <strong id="w-mem-val" class="mono">0.15</strong>
+                  <input id="w-mem" type="range" min="0" max="1" step="0.05" value="0.15" />
+                </label>
+                <label class="slider-row">Energy: <strong id="w-eng-val" class="mono">0.10</strong>
+                  <input id="w-eng" type="range" min="0" max="1" step="0.05" value="0.1" />
+                </label>
+              </div>
+            </div>
+            <div class="table-wrap" style="margin-top:12px;">
+              <table class="tbl" id="feasibility-table">
+                <thead>
+                  <tr>
+                    <th>Candidate</th><th>Format</th><th>Status</th><th>Val Acc</th>
+                    <th>Lat Margin</th><th>Mem Margin</th><th>Eng Margin</th><th>Score</th><th>Violations</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: COMPRESSION & OPTIMIZATION LAB -->
+        <section id="tab-compression" class="tab-panel">
+          <div class="card">
+            <div class="card-head">
+              <h2>Measured Compression Impact vs FP32 Baseline</h2>
+              <select id="comp-metric-select">
+                <option value="tensor_memory_kb">Tensor RAM (KB)</option>
+                <option value="artifact_size_kb">Disk Artifact (KB)</option>
+                <option value="mac_count">MACs / Sample</option>
+                <option value="median_latency_ms">Median Latency (ms)</option>
+                <option value="energy_per_inference_mj">Est. Energy (mJ)</option>
+              </select>
+            </div>
+            <canvas id="comp-impact-canvas" width="980" height="270"></canvas>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <h2>7-Path Matrix Ops Lab</h2>
+                <button id="btn-run-lab" class="btn btn-primary">Execute</button>
+              </div>
+              <div class="controls-inline">
+                <label>Size <select id="lab-size"><option value="128">128</option><option value="256" selected>256</option><option value="384">384</option><option value="512">512</option></select></label>
+                <label>Repeats <input id="lab-repeats" type="number" min="5" max="60" value="20" style="width:68px;" /></label>
+              </div>
+              <div class="table-wrap">
+                <table class="tbl" id="lab-table">
+                  <thead><tr><th>Mode</th><th>RAM KB</th><th>Ratio</th><th>Med ms</th><th>p95 ms</th><th>MAE</th><th>Cosine</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>Pareto Frontier</h2>
+                <select id="pareto-x-axis">
+                  <option value="median_latency_ms">Median Latency (ms)</option>
+                  <option value="tensor_memory_kb">Tensor Memory (KB)</option>
+                  <option value="energy_per_inference_mj">Est. Energy (mJ)</option>
+                </select>
+              </div>
+              <canvas id="pareto-canvas" width="600" height="270"></canvas>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Interactive Candidate Builder</h2>
+              <span class="chip">Saves real .npz + manifest</span>
+            </div>
+            <form id="builder-form" class="builder-row">
+              <input id="b-cid" type="text" placeholder="candidate_id (e.g. mlp_p40_i8)" required />
+              <select id="b-arch"><option value="mlp_full">mlp_full (128-64)</option><option value="mlp_compact">mlp_compact (32)</option></select>
+              <input id="b-prune" type="number" min="0" max="60" step="5" value="25" title="Prune %" />
+              <input id="b-ft" type="number" min="0" max="30" value="10" title="Fine-tune epochs" />
+              <select id="b-prec">
+                <option value="mixed:per_layer_mixed">MIXED Per-Layer</option>
+                <option value="int8:per_channel">INT8 Per-Channel</option>
+                <option value="int8:per_tensor">INT8 Per-Tensor</option>
+                <option value="fp16:none">FP16</option>
+                <option value="fp32:none">FP32</option>
+              </select>
+              <button type="submit" class="btn btn-primary">Build &amp; Benchmark</button>
+              <span id="builder-status" class="mono small-lbl"></span>
+            </form>
+          </div>
+        </section>
+
+        <!-- VIEW 6: INFERENCE & EDF SCHEDULER -->
+        <section id="tab-inference" class="tab-panel">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <h2>Real Inference Console</h2>
+                <span class="prov-badge prov-measured">LIVE MODEL</span>
+              </div>
+              <div class="controls-inline">
+                <select id="infer-sample-select"></select>
+                <input id="infer-batch" type="number" min="1" max="32" value="1" style="width:62px;" />
+                <select id="infer-compute-mode">
+                  <option value="blas_fast">BLAS Fast (W8A32/W16A32)</option>
+                  <option value="strict_low_prec">Strict Low-Prec (INT32 Accum)</option>
+                </select>
+                <button id="btn-run-infer" class="btn btn-primary">Run Inference</button>
+              </div>
+              <div id="infer-result-box" class="reason-banner">Select a sample and click Run Inference.</div>
+              <div id="probs-bars" class="probs-bars" style="margin-top:10px;"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>Priority + EDF Workload Scheduler</h2>
+                <button id="btn-run-burst" class="btn btn-secondary">Dispatch Burst</button>
+              </div>
+              <div class="controls-inline">
+                <label>Tasks <input id="burst-count" type="number" min="2" max="48" value="12" style="width:66px;" /></label>
+                <label>Deadline ms <input id="burst-deadline" type="number" min="0.5" max="50" step="0.5" value="2.0" style="width:76px;" /></label>
+              </div>
+              <div id="burst-summary-box" class="reason-banner">Dispatch a mixed-priority burst (P1/P2/P3).</div>
+              <div class="table-wrap" style="margin-top:10px;">
+                <table class="tbl" id="scheduler-table">
+                  <thead><tr><th>Task</th><th>Prio</th><th>Deadline</th><th>Candidate</th><th>Lat ms</th><th>Met</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 7: BASELINES & AUDIT -->
+        <section id="tab-audit" class="tab-panel">
+          <div class="card">
+            <div class="card-head">
+              <h2>Baseline vs Adaptive Comparison</h2>
+              <div class="btn-row">
+                <a class="btn btn-ghost" href="/api/download/manifest">Manifest JSON</a>
+                <a class="btn btn-ghost" href="/api/download/summary">Summary CSV</a>
+                <a class="btn btn-ghost" href="/api/download/events">Events JSONL</a>
+                <a class="btn btn-ghost" href="/api/download/ledger">Ledger CSV</a>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="tbl" id="baselines-table">
+                <thead>
+                  <tr><th>Strategy</th><th>Avg Test Acc</th><th>Total Med ms</th><th>Est. Energy mJ</th><th>Deadline Misses</th><th>Mem Violations</th><th>Switches</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Registered Candidate Manifest</h2>
+              <input id="manifest-search" type="search" placeholder="Filter candidates..." />
+            </div>
+            <div class="table-wrap">
+              <table class="tbl" id="manifest-table">
+                <thead>
+                  <tr><th>Candidate</th><th>Method</th><th>Format</th><th>Val%</th><th>Test%</th><th>Med/p95 ms</th><th>RAM KB</th><th>Disk KB</th><th>Ratio</th><th>MACs</th><th>SHA-256</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

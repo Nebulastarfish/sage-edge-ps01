@@ -1,0 +1,5 @@
+member_name,role,dated_contribution,files_or_evidence,authorship_type,reviewer,review_date,team_confirmed
+FILL_ME,project lead,FILL_ME,FILL_ME,human-authored / AI-assisted / reviewed,FILL_ME,FILL_ME,FALSE
+FILL_ME,runtime/controller,FILL_ME,FILL_ME,human-authored / AI-assisted / reviewed,FILL_ME,FILL_ME,FALSE
+FILL_ME,workload/evaluation,FILL_ME,FILL_ME,human-authored / AI-assisted / reviewed,FILL_ME,FILL_ME,FALSE
+FILL_ME,demo/presentation,FILL_ME,FILL_ME,human-authored / AI-assisted / reviewed,FILL_ME,FILL_ME,FALSE

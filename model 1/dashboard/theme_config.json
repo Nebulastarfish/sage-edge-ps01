@@ -1,0 +1,30 @@
+{
+  "title": "Model One",
+  "subtitle": "SAGE-EDGE \u00b7 Self-Adaptive, Energy-Aware Edge AI Framework \u00b7 AICUXORA 2027 PS-01",
+  "badge_text": "MODEL ONE \u00b7 PS-01",
+  "problem_statement_id": "PS-01",
+  "problem_statement_title": "Self-Adaptive, Energy-Aware Edge AI Framework",
+  "category": "Defense",
+  "refresh_ms": 1000,
+  "density": "compact",
+  "font_scale": 1.0,
+  "preset": "tactical_olive",
+  "palette": {
+    "bg_primary": "#0A0D0C",
+    "bg_surface": "#111815",
+    "bg_elevated": "#18211C",
+    "border_subtle": "#2B322F",
+    "text_primary": "#E8EEE9",
+    "text_secondary": "#8D9990",
+    "accent_primary": "#A3B86A",
+    "fp32_color": "#60A5FA",
+    "fp16_color": "#E9AD48",
+    "int8_color": "#43C98B",
+    "mixed_color": "#A3B86A",
+    "measured_color": "#43C98B",
+    "estimated_color": "#E9AD48",
+    "simulated_color": "#60A5FA",
+    "unavailable_color": "#6B7280",
+    "danger_color": "#E45F5F"
+  }
+}

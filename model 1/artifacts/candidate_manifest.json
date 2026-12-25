@@ -1,0 +1,522 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at": "2026-12-25T07:52:29.245508+00:00",
+  "host_profile": {
+    "os": "Windows",
+    "os_release": "11",
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "python_version": "3.12.10",
+    "logical_cores": 16,
+    "physical_cores": 12,
+    "total_ram_mb": 16074.85,
+    "cpu_max_freq_mhz": 2500.0,
+    "is_raspberry_pi": false,
+    "is_arm64": false,
+    "fp16_native_alu_warning": false,
+    "target_label": "Windows 11 (AMD64)",
+    "provenance": "measured"
+  },
+  "energy_model": {
+    "active_power_watts": 15.0,
+    "formula": "energy_per_inference_mj = active_power_watts * median_latency_ms",
+    "energy_source": "estimated"
+  },
+  "candidates": [
+    {
+      "candidate_id": "mlp_full_fp32",
+      "architecture_id": "mlp_full",
+      "compression_level": "baseline",
+      "compression_method": "none",
+      "precision": "fp32",
+      "quant_granularity": "none",
+      "fine_tuned": false,
+      "artifact_path": "artifacts/models/mlp_full_fp32.npz",
+      "artifact_size_kb": 64.222,
+      "tensor_memory_kb": 67.289,
+      "mac_count": 17024,
+      "compression_ratio_vs_fp32": 1.0,
+      "sha256_short": "2154c4eb4249",
+      "validation_accuracy_pct": 96.82,
+      "test_accuracy_pct": 98.1,
+      "median_latency_ms": 0.3788,
+      "p95_latency_ms": 0.5384,
+      "peak_memory_mb": 0.5162,
+      "mae_vs_fp32": 0.0,
+      "cosine_sim_vs_fp32": 1.0,
+      "saturation_pct": 0.0,
+      "energy_per_inference_mj": 5.682,
+      "energy_source": "estimated",
+      "benchmark_run_id": "20261222T022439Z",
+      "layers_meta": [
+        {
+          "idx": 0,
+          "kind": "dense",
+          "precision": "fp32",
+          "granularity": "none"
+        },
+        {
+          "idx": 1,
+          "kind": "dense",
+          "precision": "fp32",
+          "granularity": "none"
+        },
+        {
+          "idx": 2,
+          "kind": "dense",
+          "precision": "fp32",
+          "granularity": "none"
+        }
+      ]
+    },
+    {
+      "candidate_id": "mlp_full_fp16",
+      "architecture_id": "mlp_full",
+      "compression_level": "precision_only",
+      "compression_method": "none",
+      "precision": "fp16",
+      "quant_granularity": "none",
+      "fine_tuned": false,
+      "artifact_path": "artifacts/models/mlp_full_fp16.npz",
+      "artifact_size_kb": 32.487,
+      "tensor_memory_kb": 33.645,
+      "mac_count": 17024,
+      "compression_ratio_vs_fp32": 2.0,
+      "sha256_short": "47fce08f806c",
+      "validation_accuracy_pct": 96.82,
+      "test_accuracy_pct": 98.1,
+      "median_latency_ms": 0.4174,
+      "p95_latency_ms": 0.6198,
+      "peak_memory_mb": 0.516,
+      "mae_vs_fp32": 0.00053,
+      "cosine_sim_vs_fp32": 1.0,
+      "saturation_pct": 0.0,
+      "energy_per_inference_mj": 6.261,
+      "energy_source": "estimated",
+      "benchmark_run_id": "20261222T022439Z",
+      "layers_meta": [
+        {
+          "idx": 0,
+          "kind": "dense",
+          "precision": "fp16",
+          "granularity": "none"
+        },
+        {
+          "idx": 1,
+          "kind": "dense",
+          "precision": "fp16",
+          "granularity": "none"
+        },
+        {
+          "idx": 2,
+          "kind": "dense",
+          "precision": "fp16",
+          "granularity": "none"
+        }
+      ]
+    },
+    {
+      "candidate_id": "mlp_full_int8_tensor",
+      "architecture_id": "mlp_full",
+      "compression_level": "quantized",
+      "compression_method": "none",
+      "precision": "int8",
+      "quant_granularity": "per_tensor",
+      "fine_tuned": false,
+      "artifact_path": "artifacts/models/mlp_full_int8_tensor.npz",
+      "artifact_size_kb": 18.651,
+      "tensor_memory_kb": 17.426,
+      "mac_count": 17024,
+      "compression_ratio_vs_fp32": 3.861,
+      "sha256_short": "3ce31185097e",
+      "validation_accuracy_pct": 97.13,
+      "test_accuracy_pct": 98.1,
+      "median_latency_ms": 0.4019,
+      "p95_latency_ms": 0.6127,
+      "peak_memory_mb": 0.5163,
+      "mae_vs_fp32": 0.019832,
+      "cosine_sim_vs_fp32": 0.999989,
+      "saturation_pct": 0.0602,
+      "energy_per_inference_mj": 6.0285,
+      "energy_source": "estimated",
+      "benchmark_run_id": "20261222T022439Z",
+      "layers_meta": [
+        {
+          "idx": 0,
+          "kind": "dense",
+          "precision": "int8",
+          "granularity": "per_tensor"
+        },
+        {
+          "idx": 1,
+          "kind": "dense",
+          "precision": "int8",
+          "granularity": "per_tensor"
+        },
+        {
+          "idx": 2,
+          "kind": "dense",
+          "precision": "int8",
+          "granularity": "per_tensor"
+        }
+      ]
+    },
+    {
+      "candidate_id": "mlp_full_int8_channel",
+      "architecture_id": "mlp_full",
+      "compression_level": "quantized",
+      "compression_method": "none",
+      "precision": "int8",
+      "quant_granularity": "per_channel",
+      "fine_tuned": false,
+      "artifact_path": "artifacts/models/mlp_full_int8_channel.npz",
+      "artifact_size_kb": 20.064,
+      "tensor_memory_kb": 18.203,
+      "mac_count": 17024,
+      "compression_ratio_vs_fp32": 3.697,
+      "sha256_short": "6cf786ff9612",
+      "validation_accuracy_pct": 96.82,
+      "test_accuracy_pct": 98.1,
+      "median_latency_ms": 0.4749,
+      "p95_latency_ms": 0.7402,
+      "peak_memory_mb": 0.5163,
+      "mae_vs_fp32": 0.016849,
+      "cosine_sim_vs_fp32": 0.999992,
+      "saturation_pct": 1.3346,
+      "energy_per_inference_mj": 7.1235,
+      "energy_source": "estimated",
+      "benchmark_run_id": "20261222T022439Z",
+      "layers_meta": [
+        {
+          "idx": 0,
+          "kind": "dense",
+          "precision": "int8",
+          "granularity": "per_channel"
+        },
+        {
+          "idx": 1,
+          "kind": "dense",
+          "precision": "int8",
+          "granularity": "per_channel"
+        },
+        {
+          "idx": 2,
+          "kind": "dense",
+          "precision": "int8",
+          "granularity": "per_channel"
+        }
+      ]
+    },
+    {
+      "candidate_id": "mlp_prune35_fp32",
+      "architecture_id": "mlp_full",
+      "compression_level": "pruned",
+      "compression_method": "structured_l1_prune_35",
+      "precision": "fp32",
+      "quant_granularity": "none",
+      "fine_tuned": true,
+      "artifact_path": "artifacts/models/mlp_prune35_fp32.npz",
+      "artifact_size_kb": 35.672,
+      "tensor_memory_kb": 36.535,
+      "mac_count": 9218,
+      "compression_ratio_vs_fp32": 1.842,
+      "sha256_short": "d8bf49c64d37",
+      "validation_accuracy_pct": 97.45,
+      "test_accuracy_pct": 96.83,
+      "median_latency_ms": 0.4918,
+      "p95_latency_ms": 0.7198,
+      "peak_memory_mb": 0.356,
+      "mae_vs_fp32": 1.930967,
+      "cosine_sim_vs_fp32": 0.945991,
+      "saturation_pct": 0.0,
+      "energy_per_inference_mj": 7.377,
+      "energy_source": "estimated",
+      "benchmark_run_id": "20261222T022439Z",
+      "layers_meta": [
+        {
+          "idx": 0,
+          "kind": "dense",
+          "precision": "fp32",
+          "granularity": "none"
+        },
+        {
+          "idx": 1,
+          "kind": "dense",
+          "precision": "fp32",
+          "granularity": "none"
+        },
+        {
+          "idx": 2,
+          "kind": "dense",
+          "precision": "fp32",
+          "granularity": "none"
+        }
+      ]
+    },
+    {
+      "candidate_id": "mlp_prune35_int8_channel",
+      "architecture_id": "mlp_full",
+      "compression_level": "hybrid_pruned_int8",
+      "compression_method": "structured_l1_prune_35",
+      "precision": "int8",
+      "quant_granularity": "per_channel",
+      "fine_tuned": true,
+      "artifact_path": "artifacts/models/mlp_prune35_int8_channel.npz",
+      "artifact_size_kb": 12.13,
+      "tensor_memory_kb": 10.057,
+      "mac_count": 9218,
+      "compression_ratio_vs_fp32": 6.691,
+      "sha256_short": "f8c836a93ab6",
+      "validation_accuracy_pct": 97.45,
+      "test_accuracy_pct": 96.83,
+      "median_latency_ms": 0.334,
+      "p95_latency_ms": 0.6685,
+      "peak_memory_mb": 0.3558,
+      "mae_vs_fp32": 1.930664,
+      "cosine_sim_vs_fp32": 0.946181,
+      "saturation_pct": 1.8588,
+      "energy_per_inference_mj": 5.01,
+      "energy_source": "estimated",
+      "benchmark_run_id": "20261222T022439Z",
+      "layers_meta": [
+        {
+          "idx": 0,
+          "kind": "dense",
+          "precision": "int8",
+          "granularity": "per_channel"
+        },
+        {
+          "idx": 1,
+          "kind": "dense",
+          "precision": "int8",
+          "granularity": "per_channel"
+        },
+        {
+          "idx": 2,
+          "kind": "dense",
+          "precision": "int8",
+          "granularity": "per_channel"
+        }
+      ]
+    },
+    {
+      "candidate_id": "mlp_svd_fp32",
+      "architecture_id": "mlp_full",
+      "compression_level": "factorized",
+      "compression_method": "low_rank_svd_k24",
+      "precision": "fp32",
+      "quant_granularity": "none",
+      "fine_tuned": false,
+      "artifact_path": "artifacts/models/mlp_svd_fp32.npz",
+      "artifact_size_kb": 51.572,
+      "tensor_memory_kb": 53.289,
+      "mac_count": 13440,
+      "compression_ratio_vs_fp32": 1.263,
+      "sha256_short": "053eacc99c3f",
+      "validation_accuracy_pct": 96.82,
+      "test_accuracy_pct": 98.41,
+      "median_latency_ms": 0.3471,
+      "p95_latency_ms": 0.5371,
+      "peak_memory_mb": 0.5164,
+      "mae_vs_fp32": 0.450546,
+      "cosine_sim_vs_fp32": 0.99444,
+      "saturation_pct": 0.0,
+      "energy_per_inference_mj": 5.2065,
+      "energy_source": "estimated",
+      "benchmark_run_id": "20261222T022439Z",
+      "layers_meta": [
+        {
+          "idx": 0,
+          "kind": "dense",
+          "precision": "fp32",
+          "granularity": "none"
+        },
+        {
+          "idx": 1,
+          "kind": "svd",
+          "rank": 24,
+          "precision": "fp32",
+          "granularity": "none"
+        },
+        {
+          "idx": 2,
+          "kind": "dense",
+          "precision": "fp32",
+          "granularity": "none"
+        }
+      ]
+    },
+    {
+      "candidate_id": "mlp_compact_int8_tensor",
+      "architecture_id": "mlp_compact",
+      "compression_level": "ultra_lean",
+      "compression_method": "none",
+      "precision": "int8",
+      "quant_granularity": "per_tensor",
+      "fine_tuned": false,
+      "artifact_path": "artifacts/models/mlp_compact_int8_tensor.npz",
+      "artifact_size_kb": 3.921,
+      "tensor_memory_kb": 2.484,
+      "mac_count": 2368,
+      "compression_ratio_vs_fp32": 27.089,
+      "sha256_short": "a69fe08e296b",
+      "validation_accuracy_pct": 97.13,
+      "test_accuracy_pct": 96.19,
+      "median_latency_ms": 0.1304,
+      "p95_latency_ms": 0.3297,
+      "peak_memory_mb": 0.1378,
+      "mae_vs_fp32": 2.586691,
+      "cosine_sim_vs_fp32": 0.811051,
+      "saturation_pct": 0.1807,
+      "energy_per_inference_mj": 1.956,
+      "energy_source": "estimated",
+      "benchmark_run_id": "20261222T022439Z",
+      "layers_meta": [
+        {
+          "idx": 0,
+          "kind": "dense",
+          "precision": "int8",
+          "granularity": "per_tensor"
+        },
+        {
+          "idx": 1,
+          "kind": "dense",
+          "precision": "int8",
+          "granularity": "per_tensor"
+        }
+      ]
+    },
+    {
+      "candidate_id": "mlp_mixed_l0fp16_l1i8_l2fp32",
+      "architecture_id": "mlp_full",
+      "compression_level": "mixed_precision",
+      "compression_method": "per_layer_adaptive_quant",
+      "precision": "mixed",
+      "quant_granularity": "per_layer_mixed",
+      "fine_tuned": false,
+      "artifact_path": "artifacts/models/mlp_mixed_l0fp16_l1i8_l2fp32.npz",
+      "artifact_size_kb": 27.63,
+      "tensor_memory_kb": 27.289,
+      "mac_count": 17024,
+      "compression_ratio_vs_fp32": 2.466,
+      "sha256_short": "b14a1d7961e7",
+      "validation_accuracy_pct": 96.82,
+      "test_accuracy_pct": 98.1,
+      "median_latency_ms": 0.4048,
+      "p95_latency_ms": 0.665,
+      "peak_memory_mb": 0.5164,
+      "mae_vs_fp32": 0.006522,
+      "cosine_sim_vs_fp32": 0.999999,
+      "saturation_pct": 0.8423,
+      "energy_per_inference_mj": 6.072,
+      "energy_source": "estimated",
+      "benchmark_run_id": "20261222T022439Z",
+      "layers_meta": [
+        {
+          "idx": 0,
+          "kind": "dense",
+          "precision": "fp16",
+          "granularity": "none"
+        },
+        {
+          "idx": 1,
+          "kind": "dense",
+          "precision": "int8",
+          "granularity": "per_channel"
+        },
+        {
+          "idx": 2,
+          "kind": "dense",
+          "precision": "fp32",
+          "granularity": "none"
+        }
+      ]
+    },
+    {
+      "candidate_id": "mlp_prune30_mixed_i8_f32",
+      "architecture_id": "mlp_full",
+      "compression_level": "hybrid_pruned_mixed",
+      "compression_method": "structured_l1_prune_30+mixed_quant",
+      "precision": "mixed",
+      "quant_granularity": "per_layer_mixed",
+      "fine_tuned": true,
+      "artifact_path": "artifacts/models/mlp_prune30_mixed_i8_f32.npz",
+      "artifact_size_kb": 14.199,
+      "tensor_memory_kb": 12.432,
+      "mac_count": 10260,
+      "compression_ratio_vs_fp32": 5.413,
+      "sha256_short": "bd7c2fa5ee1f",
+      "validation_accuracy_pct": 97.45,
+      "test_accuracy_pct": 97.78,
+      "median_latency_ms": 0.3814,
+      "p95_latency_ms": 0.5526,
+      "peak_memory_mb": 0.3798,
+      "mae_vs_fp32": 1.64414,
+      "cosine_sim_vs_fp32": 0.957427,
+      "saturation_pct": 1.463,
+      "energy_per_inference_mj": 5.721,
+      "energy_source": "estimated",
+      "benchmark_run_id": "20261222T022439Z",
+      "layers_meta": [
+        {
+          "idx": 0,
+          "kind": "dense",
+          "precision": "int8",
+          "granularity": "per_channel"
+        },
+        {
+          "idx": 1,
+          "kind": "dense",
+          "precision": "int8",
+          "granularity": "per_channel"
+        },
+        {
+          "idx": 2,
+          "kind": "dense",
+          "precision": "fp32",
+          "granularity": "none"
+        }
+      ]
+    },
+    {
+      "candidate_id": "test_1",
+      "architecture_id": "mlp_compact",
+      "compression_level": "custom",
+      "compression_method": "structured_l1_prune_25",
+      "precision": "int8",
+      "quant_granularity": "per_channel",
+      "fine_tuned": true,
+      "artifact_path": "artifacts/models/test_1.npz",
+      "artifact_size_kb": 3.57,
+      "tensor_memory_kb": 2.0,
+      "mac_count": 1776,
+      "compression_ratio_vs_fp32": 33.645,
+      "sha256_short": "a2a709095047",
+      "validation_accuracy_pct": 95.54,
+      "test_accuracy_pct": 93.97,
+      "median_latency_ms": 0.1852,
+      "p95_latency_ms": 0.2105,
+      "peak_memory_mb": 0.1184,
+      "mae_vs_fp32": 2.818672,
+      "cosine_sim_vs_fp32": 0.75431,
+      "saturation_pct": 3.1055,
+      "energy_per_inference_mj": 2.778,
+      "energy_source": "estimated",
+      "benchmark_run_id": "20261225T075229Z",
+      "layers_meta": [
+        {
+          "idx": 0,
+          "kind": "dense",
+          "precision": "int8",
+          "granularity": "per_channel"
+        },
+        {
+          "idx": 1,
+          "kind": "dense",
+          "precision": "int8",
+          "granularity": "per_channel"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.coverage
+*.log
+.env
+.env.*
+!.env.example
+secrets/
+*.key
+*.pem
+data/uci_har/
+results/physical_energy/raw/
